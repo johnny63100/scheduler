@@ -47,6 +47,8 @@ jobs:
             export KEYSTORE_PASSWORD="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '[:space:]')"
             printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/holmes.jks"
             export KEYSTORE_FILE="$RUNNER_TEMP/holmes.jks"
+            # For checking the secrets were pasted whole (reveals neither of them).
+            echo "key file $(sha256sum "$KEYSTORE_FILE" | cut -c1-12), password length ${#KEYSTORE_PASSWORD}"
             echo "SIGNED=1" >> "$GITHUB_ENV"
           fi
           gradle -p android assembleRelease --no-daemon --stacktrace
