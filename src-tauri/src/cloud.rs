@@ -93,7 +93,7 @@ pub fn sign_out(db: &Db) -> db::DbResult<()> {
 pub fn sign_in(db: &Db, url: &str, anon_key: &str, email: &str, password: &str) -> Result<(), String> {
     let url = url.trim().trim_end_matches('/');
     if !url.starts_with("https://") {
-        return Err("프로젝트 URL은 https:// 로 시작해야 해요.".into());
+        return Err("프로젝트 URL은 https://로 시작".into());
     }
     let client = client()?;
     let session = auth_request(&client, url, anon_key.trim(), "password", json!({ "email": email.trim(), "password": password }))?;
@@ -111,7 +111,7 @@ pub fn sign_in(db: &Db, url: &str, anon_key: &str, email: &str, password: &str) 
 pub fn verify_password(db: &Db, password: &str) -> Result<bool, String> {
     let get = |k: &str| db.setting(k).ok().flatten().filter(|v| !v.is_empty());
     let (Some(url), Some(anon), Some(email)) = (get(KEY_URL), get(KEY_ANON), get(KEY_EMAIL)) else {
-        return Err("휴대폰 동기화 계정이 없어요".into());
+        return Err("휴대폰 동기화 계정 없음".into());
     };
     let client = client()?;
     match auth_request(&client, &url, &anon, "password", json!({ "email": email, "password": password })) {
@@ -230,7 +230,7 @@ impl Worker {
             return Ok(access.clone());
         }
         let session = auth_request(&self.client, &cfg.url, &cfg.anon, "refresh_token", json!({ "refresh_token": cfg.refresh }))
-            .map_err(|e| format!("로그인이 만료됐어요. 설정에서 다시 로그인해 주세요. ({e})"))?;
+            .map_err(|e| format!("로그인 만료 · 설정에서 다시 로그인 필요 ({e})"))?;
         // Refresh tokens are single-use: keep the new one right away.
         self.db.set_setting(KEY_REFRESH, &session.refresh_token).map_err(|e| e.to_string())?;
         let renew_at = Instant::now() + Duration::from_secs(session.expires_in.saturating_sub(120).max(60));
@@ -476,7 +476,7 @@ fn time(s: &Option<String>) -> Option<NaiveTime> {
 fn event_times(n: &NewEvent) -> Result<(String, NaiveDateTime, NaiveDateTime), String> {
     let title = n.title.trim();
     if title.is_empty() {
-        return Err("제목이 비어 있어요".into());
+        return Err("제목 없음".into());
     }
     let end_date = n.end_date.unwrap_or(n.start_date).max(n.start_date);
     let (start, end) = if n.all_day {
@@ -556,7 +556,7 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
         "update_event" => {
             let edit: EditEvent = parse(&item.payload)?;
             let Some(stored) = stored_event(db, edit.id)? else {
-                return Err("PC에서 이미 삭제된 일정이에요".into());
+                return Err("PC에서 이미 삭제된 일정".into());
             };
             let n = edit.fields;
             let (title, start, end) = event_times(&n)?;
@@ -583,7 +583,7 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
             let n: NewTodo = parse(&item.payload)?;
             let title = n.title.trim();
             if title.is_empty() {
-                return Err("제목이 비어 있어요".into());
+                return Err("제목 없음".into());
             }
             // A group deleted on the PC in the meantime: add it ungrouped instead of failing.
             let group = n.group_id.filter(|g| db.todo_groups().map(|gs| gs.iter().any(|x| x.id == *g)).unwrap_or(false));
@@ -597,10 +597,10 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
             let m: Meal = parse(&item.payload)?;
             let name = m.name.trim();
             if name.is_empty() {
-                return Err("음식 이름이 비어 있어요".into());
+                return Err("음식 이름 없음".into());
             }
             if !Meal::SLOTS.contains(&m.slot.as_str()) || !(0..=health::MAX_KCAL).contains(&m.kcal) {
-                return Err("식사 정보가 올바르지 않아요".into());
+                return Err("식사 정보 오류".into());
             }
             db.save_meal(&Meal { name: name.into(), ..m }).map(|_| ()).map_err(|e| e.to_string())
         }
@@ -611,7 +611,7 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
         "save_workout" => {
             let w: Workout = parse(&item.payload)?;
             if w.kind.trim().is_empty() || !(1..=health::MAX_MINUTES).contains(&w.minutes) || !(0..=health::MAX_KCAL).contains(&w.kcal) {
-                return Err("운동 정보가 올바르지 않아요".into());
+                return Err("운동 정보 오류".into());
             }
             db.save_workout(&Workout { note: w.note.trim().into(), ..w }).map(|_| ()).map_err(|e| e.to_string())
         }
@@ -622,10 +622,10 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
         "save_expense" => {
             let mut x: Expense = parse(&item.payload)?;
             if !x.amount.is_finite() || x.amount <= 0.0 || x.amount > 1e12 {
-                return Err("금액을 확인해 주세요".into());
+                return Err("금액 확인 필요".into());
             }
             if !Expense::KINDS.contains(&x.kind.as_str()) || x.category.trim().is_empty() {
-                return Err("가계부 항목이 올바르지 않아요".into());
+                return Err("가계부 항목 오류".into());
             }
             x.note = x.note.trim().into();
             db.save_expense(&x).map(|_| ()).map_err(|e| e.to_string())
@@ -637,7 +637,7 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
                 color: Option<u32>,
             }
             let n: NewSticky = parse(&item.payload)?;
-            let text = crate::stickies::clean(&n.text).ok_or("메모가 비어 있어요")?;
+            let text = crate::stickies::clean(&n.text).ok_or("메모 내용 없음")?;
             db.add_sticky(&text, n.color.unwrap_or(STICKY_COLOR)).map(|_| ()).map_err(|e| e.to_string())
         }
         "delete_sticky" => {

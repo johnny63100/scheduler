@@ -77,9 +77,9 @@ pub fn due_date(month: &str, day: u32) -> Result<NaiveDate, String> {
 
 /// Marks a fixed expense as paid for `month`, recording the expense. Returns the expense id.
 pub fn pay(db: &Db, fixed_id: &str, month: &str) -> Result<i64, String> {
-    let item = list(db).into_iter().find(|f| f.id == fixed_id).ok_or("고정 지출을 찾을 수 없어요")?;
+    let item = list(db).into_iter().find(|f| f.id == fixed_id).ok_or("고정 지출 없음")?;
     if !item.due_in(month) {
-        return Err("이 달에 내는 항목이 아니에요".into());
+        return Err("이 달 납부 항목 아님".into());
     }
     let mut paid = paid(db);
     if let Some(existing) = paid.get(month).and_then(|m| m.get(fixed_id)).copied() {

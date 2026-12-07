@@ -30,7 +30,7 @@
   import { movePage, orderedPages, pagePrefs, resetPages, setPageVisible, visiblePages } from '../lib/pages.svelte';
 
   const LANGUAGES: { id: Locale; name: string; sample: string; badge: string }[] = [
-    { id: 'ko', name: '한국어', sample: '안녕하세요! 오늘 일정을 확인해 볼까요?', badge: '가' },
+    { id: 'ko', name: '한국어', sample: '오늘 일정 한눈에', badge: '가' },
     { id: 'en', name: 'English', sample: "Hello! Let's check today's schedule.", badge: 'A' },
     { id: 'ja', name: '日本語', sample: 'こんにちは！今日の予定を確認しましょう。', badge: 'あ' },
   ];

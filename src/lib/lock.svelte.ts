@@ -103,7 +103,7 @@ export async function resetWithAccountPassword(password: string): Promise<'ok' |
   try {
     if (!(await api.cloudVerifyPassword(password))) return 'wrong';
   } catch (e) {
-    return String(e).includes('계정이 없어요') ? 'no-account' : 'offline';
+    return String(e).includes('계정 없음') ? 'no-account' : 'offline';
   }
   await turnOff();
   return 'ok';

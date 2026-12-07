@@ -94,13 +94,13 @@ pub fn stickies(state: State<AppState>) -> CmdResult<Vec<crate::stickies::Sticky
 
 #[tauri::command]
 pub fn add_sticky(state: State<AppState>, text: String, color: u32) -> CmdResult<i64> {
-    let text = crate::stickies::clean(&text).ok_or("메모가 비어 있어요")?;
+    let text = crate::stickies::clean(&text).ok_or("메모 내용 없음")?;
     with_db(&state, |db| db.add_sticky(&text, color))
 }
 
 #[tauri::command]
 pub fn update_sticky(state: State<AppState>, id: i64, text: String, color: u32) -> CmdResult<()> {
-    let text = crate::stickies::clean(&text).ok_or("메모가 비어 있어요")?;
+    let text = crate::stickies::clean(&text).ok_or("메모 내용 없음")?;
     with_db(&state, |db| db.update_sticky(id, &text, color))
 }
 
