@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ['mobile/**', '**.md', '.github/workflows/mobile-pages.yml']
+    paths-ignore: ['mobile/**', 'android/**', '**.md', '.github/workflows/mobile-pages.yml', '.github/workflows/android-apk.yml']
 
 permissions:
   contents: write

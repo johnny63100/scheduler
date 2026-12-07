@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cal_desc">한 달 일정을 달력으로 봐요</string>
+    <string name="todo_desc">할 일을 보고 바로 체크해요</string>
+</resources>

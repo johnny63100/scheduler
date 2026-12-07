@@ -1,0 +1,140 @@
+package com.johnny.holmes
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+
+/**
+ * The Holmes phone page (GitHub Pages) in a full-screen WebView. The page tells the app
+ * when you log in or out and hands over each snapshot it loads, so the widgets stay current.
+ */
+class MainActivity : Activity() {
+    private lateinit var web: WebView
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        web = WebView(this)
+        web.setBackgroundColor(getColor(R.color.page_bg))
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.addJavascriptInterface(Bridge(), "HolmesAndroid")
+        web.webViewClient = object : WebViewClient() {
+            // Links to other sites open in the browser.
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url
+                if (url.host == Uri.parse(PAGE).host) return false
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, url)) }
+                return true
+            }
+        }
+        // Android 15 draws apps edge to edge: keep the page clear of the status and navigation bars.
+        web.setOnApplyWindowInsetsListener { v, insets ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+            }
+            insets
+        }
+        setContentView(web)
+        styleBars()
+        if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(PAGE + tabHash(intent))
+    }
+
+    private fun tabHash(intent: Intent?): String = intent?.getStringExtra(EXTRA_TAB)?.let { "#$it" } ?: ""
+
+    /** Dark status-bar icons on the light page, light ones on the dark page. */
+    private fun styleBars() {
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (night) 0 else light, light)
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (night) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        }
+        @Suppress("DEPRECATION")
+        window.statusBarColor = getColor(R.color.page_bg)
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = getColor(R.color.page_bg)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        web.setBackgroundColor(getColor(R.color.page_bg))
+        styleBars()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val tab = intent.getStringExtra(EXTRA_TAB) ?: return
+        web.evaluateJavascript("window.holmesGoTab && window.holmesGoTab('$tab')", null)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        web.saveState(outState)
+    }
+
+    @Deprecated("Back goes back in the page first")
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (web.canGoBack()) {
+            web.goBack()
+        } else {
+            super.onBackPressed()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Whatever the page last loaded is on the home screen when you leave the app.
+        Sync.redrawAll(applicationContext)
+    }
+
+    /** Called from the page's JavaScript as window.HolmesAndroid. */
+    private inner class Bridge {
+        @JavascriptInterface
+        fun signIn(url: String, key: String, email: String, password: String) {
+            val ctx = applicationContext
+            Thread {
+                if (Sync.signIn(ctx, url, key, email, password)) Sync.refreshSnapshot(ctx)
+                Sync.redrawAll(ctx)
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun signOut() {
+            Store.clearSession(applicationContext)
+            Sync.redrawAll(applicationContext)
+        }
+
+        @JavascriptInterface
+        fun hasSession(): Boolean = Store.hasSession(applicationContext)
+
+        @JavascriptInterface
+        fun setSnapshot(json: String) {
+            Store.saveSnapshot(applicationContext, json)
+            Sync.redrawAll(applicationContext)
+        }
+    }
+
+    companion object {
+        const val PAGE = "https://johnny63100.github.io/scheduler/"
+        const val EXTRA_TAB = "tab"
+    }
+}

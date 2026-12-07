@@ -1,0 +1,70 @@
+# Builds the Android app (the phone page + home-screen widgets) and publishes Holmes.apk on the
+# "android" pre-release, so its download link never changes:
+#   https://github.com/johnny63100/scheduler/releases/download/android/Holmes.apk
+# A pre-release is never "latest", so the PC app's updater keeps reading the Windows releases.
+# Needs the secrets ANDROID_KEYSTORE (base64 .jks) and ANDROID_KEYSTORE_PASSWORD: every APK is
+# signed with the same key, so a new one installs over the old one.
+name: Build Android app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android-apk.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+
+      - name: Build signed APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          # Without the key secrets the APK is only built (to check it compiles), not published.
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/holmes.jks"
+            export KEYSTORE_FILE="$RUNNER_TEMP/holmes.jks"
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+          fi
+          gradle -p android assembleRelease --no-daemon --stacktrace
+          cp android/app/build/outputs/apk/release/app-release.apk Holmes.apk
+
+      - name: Keep the APK with the run (for checking)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Holmes-apk
+          path: Holmes.apk
+
+      - name: Publish to the "android" release
+        if: env.SIGNED == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Holmes 안드로이드 앱 1.0.${{ github.run_number }} — Holmes.apk를 받아서 설치하세요. 새 버전은 기존 앱 위에 그대로 설치돼요."
+          if gh release view android >/dev/null 2>&1; then
+            gh release upload android Holmes.apk --clobber
+            gh release edit android --notes "$notes" --prerelease
+          else
+            gh release create android Holmes.apk --prerelease --latest=false --title "Holmes 안드로이드 앱" --notes "$notes"
+          fi

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingBottom="6dp">
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="#ECECF1"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/prev"
+            android:layout_width="30dp"
+            android:layout_height="28dp"
+            android:background="@drawable/btn_bg"
+            android:gravity="center"
+            android:text="‹"
+            android:textColor="#ECECF1"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/today"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/btn_bg"
+            android:gravity="center"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:text="오늘"
+            android:textColor="#ECECF1"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/next"
+            android:layout_width="30dp"
+            android:layout_height="28dp"
+            android:background="@drawable/btn_bg"
+            android:gravity="center"
+            android:text="›"
+            android:textColor="#ECECF1"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingBottom="2dp">
+
+        <TextView style="@style/Dow" android:text="일" android:textColor="#FF6B6B" />
+        <TextView style="@style/Dow" android:text="월" />
+        <TextView style="@style/Dow" android:text="화" />
+        <TextView style="@style/Dow" android:text="수" />
+        <TextView style="@style/Dow" android:text="목" />
+        <TextView style="@style/Dow" android:text="금" />
+        <TextView style="@style/Dow" android:text="토" android:textColor="#7AA2FF" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/grid"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical" />
+
+    <TextView
+        android:id="@+id/status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingTop="4dp"
+        android:textColor="#8A8D9C"
+        android:textSize="11sp"
+        android:visibility="gone" />
+</LinearLayout>

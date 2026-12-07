@@ -500,6 +500,12 @@ let channel = null;
 
 try { cfg = JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch { cfg = null; }
 
+// Inside the Holmes Android app the page talks to it (window.HolmesAndroid): logins, logouts and
+// each loaded snapshot go to the home-screen widgets.
+const app = window.HolmesAndroid ?? null;
+let justSignedIn = false; // the app is still signing the widgets in
+function toApp(fn) { try { fn(app); } catch { /* not in the app, or an old app */ } }
+
 function show(view) {
   for (const id of ['v-config', 'v-login', 'v-main']) $('#' + id).hidden = id !== view;
 }
@@ -528,9 +534,13 @@ async function boot() {
   if (!user) return show('v-login');
   show('v-main');
   $('#m-who').textContent = user.email;
+  const hashTab = location.hash.slice(1);
+  if (['todos', 'notes', 'money'].includes(hashTab)) goTab(hashTab);
+  if (app && !justSignedIn && !app.hasSession()) toast('홈 화면 위젯을 쓰려면 메뉴에서 로그아웃 후 다시 로그인해 주세요');
   await load();
   subscribe();
 }
+window.holmesGoTab = (t) => { if (user) goTab(t); };
 
 $('#c-save').onclick = () => {
   const url = $('#c-url').value.trim().replace(/\/+$/, '');
@@ -549,6 +559,9 @@ $('#l-go').onclick = async () => {
   const { error } = await sb.auth.signInWithPassword({ email, password });
   $('#l-go').disabled = false;
   if (error) return toast('로그인 실패: ' + error.message);
+  // The widgets sign in on their own with the same account (the app keeps a token, not the password).
+  toApp((a) => a?.signIn(cfg.url, cfg.key, email, password));
+  justSignedIn = true;
   $('#l-pw').value = '';
   boot();
 };
@@ -571,6 +584,7 @@ async function load() {
     if (i.error) throw i.error;
     snapshot = s.data?.data ?? null;
     inbox = (i.data ?? []).reverse();
+    if (snapshot) toApp((a) => a?.setSnapshot(JSON.stringify(snapshot)));
     render();
   } catch (e) {
     if (String(e?.message || e).includes('JWT')) { await sb.auth.signOut(); return boot(); }
@@ -1230,10 +1244,11 @@ $('#b-refresh').onclick = () => load();
 $('#b-menu').onclick = (e) => { e.stopPropagation(); $('#menu').hidden = !$('#menu').hidden; };
 document.addEventListener('click', (e) => { if (!e.target.closest('#menu')) $('#menu').hidden = true; });
 $('#m-past').onclick = () => { showPast = true; goTab('events'); };
-$('#m-logout').onclick = async () => { await sb.auth.signOut(); channel = null; user = null; boot(); };
+$('#m-logout').onclick = async () => { await sb.auth.signOut(); toApp((a) => a?.signOut()); channel = null; user = null; boot(); };
 $('#m-reset').onclick = async () => {
   if (!confirm('이 휴대폰에 저장된 연결 정보를 지울까요?')) return;
   await sb?.auth.signOut();
+  toApp((a) => a?.signOut());
   localStorage.removeItem(CFG_KEY);
   location.reload();
 };
