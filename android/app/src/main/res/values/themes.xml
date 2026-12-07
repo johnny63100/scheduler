@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Holmes" parent="android:Theme.Material.NoActionBar">
+    <!-- A light theme by day and a dark one at night (values-night): the page's light/dark
+         look follows the phone's setting, like in the browser. -->
+    <style name="Theme.Holmes" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/page_bg</item>
         <item name="android:colorAccent">#8b8ff0</item>
     </style>

@@ -14,6 +14,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 
 /**
  * The Holmes phone page (GitHub Pages) in a full-screen WebView. The page tells the app
@@ -21,6 +22,7 @@ import android.webkit.WebViewClient
  */
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private lateinit var frame: FrameLayout
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,17 +42,24 @@ class MainActivity : Activity() {
             }
         }
         // Android 15 draws apps edge to edge: keep the page clear of the status and navigation bars.
-        web.setOnApplyWindowInsetsListener { v, insets ->
+        // (Padding on the WebView itself doesn't move its content, so it goes on a frame around it.)
+        frame = FrameLayout(this)
+        frame.setBackgroundColor(getColor(R.color.page_bg))
+        frame.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        frame.setOnApplyWindowInsetsListener { v, insets ->
+            // The frame takes the bars' space, so the page inside doesn't also make room for them.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
                 v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                WindowInsets.CONSUMED
             } else {
                 @Suppress("DEPRECATION")
                 v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+                @Suppress("DEPRECATION")
+                insets.consumeSystemWindowInsets()
             }
-            insets
         }
-        setContentView(web)
+        setContentView(frame)
         styleBars()
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(PAGE + tabHash(intent))
     }
@@ -76,6 +85,7 @@ class MainActivity : Activity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         web.setBackgroundColor(getColor(R.color.page_bg))
+        frame.setBackgroundColor(getColor(R.color.page_bg))
         styleBars()
     }
 
