@@ -13,7 +13,7 @@
         android:layout_height="20dp"
         android:layout_gravity="center_horizontal"
         android:gravity="center"
-        android:textColor="#ECECF1"
+        android:textColor="@color/w_text"
         android:textSize="11sp" />
 
     <TextView android:id="@+id/e1" style="@style/Chip" />

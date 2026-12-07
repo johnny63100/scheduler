@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="page_bg">#131419</color>
+    <color name="w_bg">#F21C1D24</color>
+    <color name="w_text">#ECECF1</color>
+    <color name="w_muted">#8A8D9C</color>
+    <color name="w_faint">#5E6170</color>
+    <color name="w_btn">#2C2E39</color>
+    <color name="w_today_bg">#ECECF1</color>
+    <color name="w_on_today">#1C1D24</color>
+    <color name="w_red">#FF6B6B</color>
+    <color name="w_blue">#7AA2FF</color>
+    <color name="w_check">#ECECF1</color>
+    <color name="w_check_mark">#1C1D24</color>
 </resources>

@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="page_bg">#f4f5fa</color>
+    <!-- Widgets: light by day, dark at night (values-night) -->
+    <color name="w_bg">#F5FFFFFF</color>
+    <color name="w_text">#1C1D24</color>
+    <color name="w_muted">#6B6E7C</color>
+    <color name="w_faint">#B4B7C2</color>
+    <color name="w_btn">#EEF0F5</color>
+    <color name="w_today_bg">#1C1D24</color>
+    <color name="w_on_today">#FFFFFF</color>
+    <color name="w_red">#E5484D</color>
+    <color name="w_blue">#3E6FE0</color>
+    <color name="w_check">#1C1D24</color>
+    <color name="w_check_mark">#FFFFFF</color>
 </resources>

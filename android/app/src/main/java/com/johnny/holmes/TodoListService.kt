@@ -38,7 +38,7 @@ class TodoListService : RemoteViewsService() {
                 "setPaintFlags",
                 if (t.done) Paint.STRIKE_THRU_TEXT_FLAG or Paint.ANTI_ALIAS_FLAG else Paint.ANTI_ALIAS_FLAG,
             )
-            rv.setTextColor(R.id.name, if (t.done) 0xFF6B6E7C.toInt() else 0xFFECECF1.toInt())
+            rv.textColorRes(ctx, R.id.name, if (t.done) R.color.w_faint else R.color.w_text)
 
             val label = dueLabel(t)
             if (label == null) {
@@ -46,7 +46,7 @@ class TodoListService : RemoteViewsService() {
             } else {
                 rv.setViewVisibility(R.id.due, View.VISIBLE)
                 rv.setTextViewText(R.id.due, label.first)
-                rv.setTextColor(R.id.due, if (label.second) 0xFFFF6B6B.toInt() else 0xFF8A8D9C.toInt())
+                rv.textColorRes(ctx, R.id.due, if (label.second) R.color.w_red else R.color.w_muted)
             }
 
             val fill = Intent()

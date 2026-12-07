@@ -22,7 +22,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="할 일"
-            android:textColor="#ECECF1"
+            android:textColor="@color/w_text"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -32,7 +32,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:paddingStart="6dp"
-            android:textColor="#8A8D9C"
+            android:textColor="@color/w_muted"
             android:textSize="13sp" />
 
         <TextView
@@ -42,7 +42,7 @@
             android:background="@drawable/btn_bg"
             android:gravity="center"
             android:text="↻"
-            android:textColor="#ECECF1"
+            android:textColor="@color/w_text"
             android:textSize="15sp" />
 
         <TextView
@@ -53,7 +53,7 @@
             android:background="@drawable/btn_bg"
             android:gravity="center"
             android:text="+"
-            android:textColor="#ECECF1"
+            android:textColor="@color/w_text"
             android:textSize="17sp" />
     </LinearLayout>
 
@@ -71,7 +71,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="center"
-        android:textColor="#8A8D9C"
+        android:textColor="@color/w_muted"
         android:textSize="13sp"
         android:visibility="gone" />
 </LinearLayout>
