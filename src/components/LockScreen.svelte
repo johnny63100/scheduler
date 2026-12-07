@@ -2,7 +2,8 @@
   // Full-window lock screen: four dots and a keypad (the number keys work too).
   // Wrong five times in a row → the keypad waits 30 seconds. "Forgot it?" unlocks with the
   // phone-sync account password and turns the lock off.
-  import { Delete, LockKeyhole } from '@lucide/svelte';
+  import { Delete } from '@lucide/svelte';
+  import logo from '../assets/holmes.svg';
   import { lock, PIN_LENGTH, resetWithAccountPassword, tryPin } from '../lib/lock.svelte';
   import { t } from '../lib/i18n.svelte';
 
@@ -66,7 +67,7 @@
 
 <div class="lock" role="dialog" aria-modal="true" aria-label={t('lock.title')}>
   <div class="box">
-    <div class="badge"><LockKeyhole size={26} /></div>
+    <img class="badge" src={logo} alt="" draggable="false" />
     <h1>Holmes</h1>
 
     {#if !forgot}
@@ -119,13 +120,10 @@
     width: 280px;
   }
   .badge {
-    width: 58px;
-    height: 58px;
-    border-radius: 18px;
-    display: grid;
-    place-items: center;
-    color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 14%, transparent);
+    width: 72px;
+    height: 72px;
+    display: block;
+    user-select: none;
   }
   h1 {
     margin: 0;
