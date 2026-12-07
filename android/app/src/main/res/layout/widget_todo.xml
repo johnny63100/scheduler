@@ -23,7 +23,7 @@
             android:layout_height="wrap_content"
             android:text="할 일"
             android:textColor="@color/w_text"
-            android:textSize="16sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <TextView

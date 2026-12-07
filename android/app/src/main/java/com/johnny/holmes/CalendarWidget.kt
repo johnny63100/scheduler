@@ -5,6 +5,8 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
@@ -58,7 +60,7 @@ class CalendarWidget : AppWidgetProvider() {
         private const val ACTION_NEXT = "com.johnny.holmes.CAL_NEXT"
         private const val ACTION_TODAY = "com.johnny.holmes.CAL_TODAY"
 
-        private const val ON_CHIP = 0xFF1C1D24.toInt()
+        private const val ON_CHIP = 0xFF1E2232.toInt()
 
         /** Korean public holidays (same list as the phone page). */
         private val HOLIDAYS = setOf("2025-01-01", "2025-01-27", "2025-01-28", "2025-01-29", "2025-01-30", "2025-03-01", "2025-03-03", "2025-05-05", "2025-05-06", "2025-06-03", "2025-06-06", "2025-08-15", "2025-10-03", "2025-10-05", "2025-10-06", "2025-10-07", "2025-10-08", "2025-10-09", "2025-12-25", "2026-01-01", "2026-02-16", "2026-02-17", "2026-02-18", "2026-03-01", "2026-03-02", "2026-05-01", "2026-05-05", "2026-05-24", "2026-05-25", "2026-06-03", "2026-06-06", "2026-07-17", "2026-08-15", "2026-08-17", "2026-09-24", "2026-09-25", "2026-09-26", "2026-10-03", "2026-10-05", "2026-10-09", "2026-12-25", "2027-01-01", "2027-02-06", "2027-02-07", "2027-02-08", "2027-02-09", "2027-03-01", "2027-05-01", "2027-05-03", "2027-05-05", "2027-05-13", "2027-06-06", "2027-07-17", "2027-07-19", "2027-08-15", "2027-08-16", "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-03", "2027-10-04", "2027-10-09", "2027-10-11", "2027-12-25", "2027-12-27")
@@ -117,20 +119,20 @@ class CalendarWidget : AppWidgetProvider() {
             val first = month.atDay(1)
             val start = first.minusDays((first.dayOfWeek.value % 7).toLong()) // Sunday first
             val weeks = ((first.dayOfWeek.value % 7) + month.lengthOfMonth() + 6) / 7
-            val slots = when {
-                heightDp / weeks >= 58 -> 3
-                heightDp / weeks >= 44 -> 2
-                else -> 1
-            }
+            // Bars per day that fit the widget's height (a row is the date + 18dp per bar).
+            val rowDp = (heightDp - 80) / weeks
+            val slots = ((rowDp - 28) / 18).coerceIn(1, 3)
 
             val evs = events(ctx)
             val snapshot = Store.snapshot(ctx)
             rv.removeAllViews(R.id.grid)
             for (w in 0 until weeks) {
                 val row = RemoteViews(pkg, R.layout.cal_row)
+                val weekStart = start.plusDays((w * 7).toLong())
+                val lanes = lanes(evs, weekStart)
                 for (d in 0 until 7) {
-                    val day = start.plusDays((w * 7 + d).toLong())
-                    row.addView(R.id.row, cell(ctx, day, month, today, d, evs, slots))
+                    val day = weekStart.plusDays(d.toLong())
+                    row.addView(R.id.row, cell(ctx, day, month, today, d, lanes, slots))
                 }
                 rv.addView(R.id.grid, row)
             }
@@ -145,45 +147,79 @@ class CalendarWidget : AppWidgetProvider() {
             mgr.updateAppWidget(id, rv)
         }
 
-        private fun cell(ctx: Context, day: LocalDate, month: YearMonth, today: LocalDate, dow: Int, evs: List<Ev>, slots: Int): RemoteViews {
+        /**
+         * Puts the week's events in rows ("lanes") like the app's calendar: a multi-day event keeps
+         * the same row on every day of the week, so its bar reads as one piece.
+         */
+        private fun lanes(evs: List<Ev>, weekStart: LocalDate): List<List<Ev>> {
+            val weekEnd = weekStart.plusDays(6)
+            val out = ArrayList<ArrayList<Ev>>()
+            for (e in evs) {
+                if (e.last.isBefore(weekStart) || e.first.isAfter(weekEnd)) continue
+                val lane = out.firstOrNull { l -> l.none { o -> !o.last.isBefore(e.first) && !o.first.isAfter(e.last) } }
+                if (lane != null) lane.add(e) else out.add(arrayListOf(e))
+            }
+            return out
+        }
+
+        private val CHIPS = intArrayOf(R.id.e1, R.id.e2, R.id.e3)
+
+        private fun cell(ctx: Context, day: LocalDate, month: YearMonth, today: LocalDate, dow: Int, lanes: List<List<Ev>>, slots: Int): RemoteViews {
             val c = RemoteViews(ctx.packageName, R.layout.cal_cell)
             val inMonth = YearMonth.from(day) == month
             val key = day.format(DateTimeFormatter.ISO_LOCAL_DATE)
+            val red = dow == 0 || key in HOLIDAYS
             c.setTextViewText(R.id.day, day.dayOfMonth.toString())
             val dayColor = when {
                 day == today -> R.color.w_on_today
-                !inMonth -> R.color.w_faint
-                dow == 0 || key in HOLIDAYS -> R.color.w_red
-                dow == 6 -> R.color.w_blue
-                else -> R.color.w_text
+                red -> if (inMonth) R.color.w_red else R.color.w_red_faint
+                dow == 6 -> if (inMonth) R.color.w_blue else R.color.w_blue_faint
+                else -> if (inMonth) R.color.w_text else R.color.w_faint
             }
             c.textColorRes(ctx, R.id.day, dayColor)
             if (day == today) c.setInt(R.id.day, "setBackgroundResource", R.drawable.today_bg)
 
-            val on = evs.filter { !day.isBefore(it.first) && !day.isAfter(it.last) }
-            val chipIds = intArrayOf(R.id.e1, R.id.e2, R.id.e3)
-            val shown = if (on.size > slots) slots - 1 else on.size
-            for (i in chipIds.indices) {
-                val chip = chipIds[i]
+            // Lane i → bar i; an empty lane keeps its space so bars line up across the week.
+            val onDay = lanes.map { l -> l.firstOrNull { !day.isBefore(it.first) && !day.isAfter(it.last) } }
+            val total = onDay.count { it != null }
+            val lastUsed = onDay.indexOfLast { it != null }
+            val hidden = if (lastUsed >= slots) onDay.drop(slots - 1).count { it != null } else 0
+            for (i in CHIPS.indices) {
+                val chip = CHIPS[i]
+                val e = onDay.getOrNull(i)
                 when {
-                    i < shown -> {
-                        val e = on[i]
-                        // The title on the first day and at the start of each week; the bar continues after.
-                        val label = if (day == e.first || dow == 0) e.title else " "
-                        c.setTextViewText(chip, label)
-                        c.setTextColor(chip, if (inMonth) ON_CHIP else 0x991C1D24.toInt())
-                        c.setInt(chip, "setBackgroundColor", if (inMonth) e.color else (e.color and 0x00FFFFFF) or 0x66000000)
-                        c.setViewVisibility(chip, View.VISIBLE)
-                    }
-                    i == shown && on.size > shown && i < slots -> {
-                        c.setTextViewText(chip, "+${on.size - shown}")
-                        c.textColorRes(ctx, chip, if (inMonth) R.color.w_text else R.color.w_faint)
+                    i >= slots || (i > lastUsed && hidden == 0) -> c.setViewVisibility(chip, View.GONE)
+                    hidden > 0 && i == slots - 1 -> {
+                        c.setTextViewText(chip, "+$hidden")
+                        c.textColorRes(ctx, chip, R.color.w_muted)
                         c.setInt(chip, "setBackgroundColor", 0)
                         c.setViewVisibility(chip, View.VISIBLE)
                     }
-                    else -> c.setViewVisibility(chip, View.GONE)
+                    e == null -> c.setViewVisibility(chip, View.INVISIBLE)
+                    else -> {
+                        val starts = day == e.first || dow == 0
+                        val ends = day == e.last || dow == 6
+                        c.setTextViewText(chip, if (starts) e.title else "")
+                        c.setTextColor(chip, if (inMonth) ON_CHIP else 0x991E2232.toInt())
+                        val shape = when {
+                            starts && ends -> R.drawable.chip_single
+                            starts -> R.drawable.chip_start
+                            ends -> R.drawable.chip_end
+                            else -> R.drawable.chip_mid
+                        }
+                        val color = if (inMonth) e.color else (e.color and 0x00FFFFFF) or 0x77000000
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            // Rounded bar in the event's colour.
+                            c.setInt(chip, "setBackgroundResource", shape)
+                            c.setColorStateList(chip, "setBackgroundTintList", ColorStateList.valueOf(color))
+                        } else {
+                            c.setInt(chip, "setBackgroundColor", color)
+                        }
+                        c.setViewVisibility(chip, View.VISIBLE)
+                    }
                 }
             }
+            if (total == 0) for (chip in CHIPS) c.setViewVisibility(chip, View.GONE)
             return c
         }
     }

@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="page_bg">#131419</color>
-    <color name="w_bg">#F21C1D24</color>
-    <color name="w_text">#ECECF1</color>
-    <color name="w_muted">#8A8D9C</color>
-    <color name="w_faint">#5E6170</color>
-    <color name="w_btn">#2C2E39</color>
-    <color name="w_today_bg">#ECECF1</color>
-    <color name="w_on_today">#1C1D24</color>
-    <color name="w_red">#FF6B6B</color>
-    <color name="w_blue">#7AA2FF</color>
+    <color name="w_bg">#FF1C1D24</color>
+    <color name="w_text">#ECEDF3</color>
+    <color name="w_muted">#9A9FB2</color>
+    <color name="w_faint">#4A4E5E</color>
+    <color name="w_btn">#23252E</color>
+    <color name="w_today_bg">#ECECEF</color>
+    <color name="w_on_today">#131419</color>
+    <color name="w_red">#E0566B</color>
+    <color name="w_blue">#4A83E8</color>
     <color name="w_check">#ECECF1</color>
     <color name="w_check_mark">#1C1D24</color>
+    <color name="w_red_faint">#6E3540</color>
+    <color name="w_blue_faint">#2E4570</color>
 </resources>

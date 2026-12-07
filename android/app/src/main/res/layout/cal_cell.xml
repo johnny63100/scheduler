@@ -5,16 +5,18 @@
     android:layout_height="match_parent"
     android:layout_weight="1"
     android:orientation="vertical"
-    android:paddingTop="2dp">
+    android:paddingTop="3dp">
 
     <TextView
         android:id="@+id/day"
-        android:layout_width="20dp"
-        android:layout_height="20dp"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginBottom="1dp"
         android:layout_gravity="center_horizontal"
         android:gravity="center"
         android:textColor="@color/w_text"
-        android:textSize="11sp" />
+        android:textSize="13sp"
+        android:textStyle="bold" />
 
     <TextView android:id="@+id/e1" style="@style/Chip" />
     <TextView android:id="@+id/e2" style="@style/Chip" />

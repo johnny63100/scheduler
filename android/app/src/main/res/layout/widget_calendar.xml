@@ -5,7 +5,10 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:paddingStart="10dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="8dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -21,41 +24,42 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:textColor="@color/w_text"
-            android:textSize="16sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/prev"
-            android:layout_width="30dp"
-            android:layout_height="28dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:background="@drawable/btn_bg"
             android:gravity="center"
             android:text="‹"
-            android:textColor="@color/w_text"
+            android:textColor="@color/w_muted"
             android:textSize="18sp" />
 
         <TextView
             android:id="@+id/today"
             android:layout_width="wrap_content"
-            android:layout_height="28dp"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="4dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="6dp"
             android:background="@drawable/btn_bg"
             android:gravity="center"
-            android:paddingStart="9dp"
-            android:paddingEnd="9dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:text="오늘"
             android:textColor="@color/w_text"
-            android:textSize="12sp" />
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/next"
-            android:layout_width="30dp"
-            android:layout_height="28dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:background="@drawable/btn_bg"
             android:gravity="center"
             android:text="›"
-            android:textColor="@color/w_text"
+            android:textColor="@color/w_muted"
             android:textSize="18sp" />
     </LinearLayout>
 
@@ -63,7 +67,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingBottom="2dp">
+        android:paddingBottom="4dp">
 
         <TextView style="@style/Dow" android:text="일" android:textColor="@color/w_red" />
         <TextView style="@style/Dow" android:text="월" />
