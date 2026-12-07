@@ -812,7 +812,6 @@ export const ja: Record<Key, string> = {
   'lock.nowBody': 'Ctrl+Lでもロックできます。',
   'lock.change': '暗証番号を変更',
   'lock.lockNow': 'ロック',
-  'lock.note': '席を外したときに画面を隠すロックです。データファイル自体は暗号化しません。暗証番号を忘れたら、スマホ同期アカウントのパスワードで解除できます。',
   'yr.tab': '決算',
   'yr.spent': '今年の支出',
   'yr.earned': '今年の収入',

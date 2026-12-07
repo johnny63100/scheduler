@@ -118,7 +118,6 @@
       </span>
     </div>
   {/if}
-  <p class="faint small note">{t('lock.note')}</p>
 </section>
 
 <style>
@@ -187,9 +186,5 @@
   .btns {
     display: flex;
     gap: 8px;
-  }
-  .note {
-    margin: 12px 0 0;
-    line-height: 1.6;
   }
 </style>
