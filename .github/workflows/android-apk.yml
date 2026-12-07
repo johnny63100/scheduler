@@ -43,7 +43,9 @@ jobs:
         run: |
           # Without the key secrets the APK is only built (to check it compiles), not published.
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/holmes.jks"
+            # Pasted secrets often carry a stray space or line break: drop all whitespace.
+            export KEYSTORE_PASSWORD="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '[:space:]')"
+            printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/holmes.jks"
             export KEYSTORE_FILE="$RUNNER_TEMP/holmes.jks"
             echo "SIGNED=1" >> "$GITHUB_ENV"
           fi
