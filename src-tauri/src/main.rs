@@ -132,6 +132,7 @@ fn main() {
             commands::reorder_stickies,
             commands::cloud_status,
             commands::cloud_sign_in,
+            commands::cloud_verify_password,
             commands::cloud_sign_out,
             commands::cloud_sync_now,
             commands::export_data,

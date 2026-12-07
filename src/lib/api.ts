@@ -396,6 +396,7 @@ export const api = {
   cloudSignIn: (url: string, anonKey: string, email: string, password: string) =>
     invoke<void>('cloud_sign_in', { url, anonKey, email, password }),
   cloudSignOut: () => invoke<void>('cloud_sign_out'),
+  cloudVerifyPassword: (password: string) => invoke<boolean>('cloud_verify_password', { password }),
   cloudSyncNow: () => invoke<void>('cloud_sync_now'),
 
   eventsBetween: (from: DateStr, to: DateStr) => invoke<CalEvent[]>('events_between', { from, to }),

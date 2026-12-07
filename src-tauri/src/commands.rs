@@ -122,6 +122,19 @@ pub fn cloud_status(state: State<AppState>) -> CmdResult<crate::cloud::CloudStat
 }
 
 /// Signs in to Supabase (network call, so it runs off the main thread) and starts syncing.
+/// True when `password` is the phone-sync account's password (resets a forgotten lock PIN).
+#[tauri::command]
+pub async fn cloud_verify_password(state: State<'_, AppState>, password: String) -> CmdResult<bool> {
+    let path = state.data_dir.join(backup::DB_FILE);
+    tauri::async_runtime::spawn_blocking(move || {
+        let db = crate::db::Db { conn: crate::db::open_conn(&path).map_err(|e| e.to_string())? };
+        crate::cloud::verify_password(&db, &password)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(Into::into)
+}
+
 #[tauri::command]
 pub async fn cloud_sign_in(
     state: State<'_, AppState>,

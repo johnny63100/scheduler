@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import LockScreen from './components/LockScreen.svelte';
+  import { initLock, lock, lockNow } from './lib/lock.svelte';
   import { fade, fly } from 'svelte/transition';
   import { PanelLeftClose, PanelLeftOpen, Pause, Play, Settings as SettingsIcon, Sticker, Check } from '@lucide/svelte';
   import { api, type TrackerStatus } from './lib/api';
@@ -58,6 +60,7 @@
   const collapsed = $derived(ui.sidebarCollapsed || narrow);
 
   onMount(() => {
+    initLock();
     initTheme();
     initLocale();
     initSidebar();
@@ -156,7 +159,11 @@
       }
       return;
     }
-    if (e.key === ',') {
+    if (key === 'l' && !e.shiftKey && !e.altKey) {
+      // ⌘L / Ctrl+L locks the app (when a PIN is set).
+      e.preventDefault();
+      lockNow();
+    } else if (e.key === ',') {
       e.preventDefault();
       ui.page = 'settings';
     } else if (e.key === '\\') {
@@ -363,7 +370,17 @@
   {/each}
 </div>
 
+
+<!-- Until the lock setting is read, cover the app so it never flashes before the PIN screen. -->
+{#if !lock.loaded}<div class="lock-cover"></div>{:else if lock.locked}<LockScreen />{/if}
+
 <style>
+  .lock-cover {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: var(--bg);
+  }
   .app {
     --sidebar-w: 236px;
     display: grid;

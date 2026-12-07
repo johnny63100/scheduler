@@ -106,6 +106,21 @@ pub fn sign_in(db: &Db, url: &str, anon_key: &str, email: &str, password: &str) 
     Ok(())
 }
 
+/// Checks the phone-sync account password (used to reset a forgotten app-lock PIN).
+/// Err when phone sync was never set up on this PC.
+pub fn verify_password(db: &Db, password: &str) -> Result<bool, String> {
+    let get = |k: &str| db.setting(k).ok().flatten().filter(|v| !v.is_empty());
+    let (Some(url), Some(anon), Some(email)) = (get(KEY_URL), get(KEY_ANON), get(KEY_EMAIL)) else {
+        return Err("휴대폰 동기화 계정이 없어요".into());
+    };
+    let client = client()?;
+    match auth_request(&client, &url, &anon, "password", json!({ "email": email, "password": password })) {
+        Ok(_) => Ok(true),
+        Err(e) if e.starts_with("연결 실패") => Err(e),
+        Err(_) => Ok(false),
+    }
+}
+
 /// Starts the sync thread and listens for local edits. Returns the managed state.
 pub fn start(app: AppHandle, db_path: std::path::PathBuf) -> Cloud {
     let (tx, rx) = mpsc::channel();

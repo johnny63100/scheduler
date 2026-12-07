@@ -14,6 +14,7 @@
   import { broadcastPrefs } from '../lib/sync.svelte';
   import Modal from '../components/Modal.svelte';
   import CloudSyncCard from '../components/CloudSyncCard.svelte';
+  import LockCard from '../components/LockCard.svelte';
   import { api, type BackupManifest } from '../lib/api';
   import { backupError, exportBackup, pickBackup } from '../lib/backup';
   import { fmtTs } from '../lib/dates';
@@ -543,6 +544,8 @@
         {#if saved.length >= MAX_SAVED}<span class="faint small">{t('set.savedFull')}</span>{/if}
       </div>
     </section>
+
+    <LockCard />
 
     {#if inTauri}<CloudSyncCard />{/if}
 
