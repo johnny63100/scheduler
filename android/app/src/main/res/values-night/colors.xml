@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="page_bg">#131419</color>
-    <color name="w_bg">#FF1C1D24</color>
+    <color name="w_bg">#E01C1D24</color>
     <color name="w_text">#ECEDF3</color>
     <color name="w_muted">#9A9FB2</color>
     <color name="w_faint">#4A4E5E</color>
@@ -14,4 +14,5 @@
     <color name="w_check_mark">#1C1D24</color>
     <color name="w_red_faint">#6E3540</color>
     <color name="w_blue_faint">#2E4570</color>
+    <color name="w_box">#5E6374</color>
 </resources>

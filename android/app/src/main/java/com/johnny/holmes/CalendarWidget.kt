@@ -108,7 +108,7 @@ class CalendarWidget : AppWidgetProvider() {
                 R.id.title,
                 if (month.year == today.year) "${month.monthValue}월" else "${month.year}년 ${month.monthValue}월",
             )
-            rv.setViewVisibility(R.id.today, if (offset == 0) View.GONE else View.VISIBLE)
+            rv.setTextViewText(R.id.today_num, today.dayOfMonth.toString())
             rv.setOnClickPendingIntent(R.id.prev, step(ctx, id, ACTION_PREV, 1))
             rv.setOnClickPendingIntent(R.id.next, step(ctx, id, ACTION_NEXT, 2))
             rv.setOnClickPendingIntent(R.id.today, step(ctx, id, ACTION_TODAY, 3))

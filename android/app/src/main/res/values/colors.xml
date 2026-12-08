@@ -2,7 +2,7 @@
 <resources>
     <color name="page_bg">#f4f5fa</color>
     <!-- Widgets: light by day, dark at night (values-night) -->
-    <color name="w_bg">#FFFFFFFF</color>
+    <color name="w_bg">#E0FFFFFF</color>
     <color name="w_text">#1E2232</color>
     <color name="w_muted">#6A7085</color>
     <color name="w_faint">#C4C8D4</color>
@@ -15,4 +15,5 @@
     <color name="w_check_mark">#FFFFFF</color>
     <color name="w_red_faint">#F2B3BD</color>
     <color name="w_blue_faint">#B5CCF3</color>
+    <color name="w_box">#A3A8B8</color>
 </resources>
