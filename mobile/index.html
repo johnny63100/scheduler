@@ -123,14 +123,15 @@
   .cell.other { opacity: .35; }
   .month .week { position: relative; }
   .cell .lanes { display: block; flex: none; }
-  .span { position: absolute; height: 14px; line-height: 14px; font-size: 10px; padding: 0 3px; border-radius: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #1e2232; pointer-events: none; }
+  .span { position: absolute; height: 14px; display: flex; align-items: center; justify-content: center; font-size: 10px; padding: 0 3px; border-radius: 4px; overflow: hidden; color: #1e2232; pointer-events: none; }
+  .span i, .cell .pill i { font-style: normal; line-height: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .span.cont-l { border-top-left-radius: 0; border-bottom-left-radius: 0; }
   .span.cont-r { border-top-right-radius: 0; border-bottom-right-radius: 0; }
   .span.light { background: var(--surface-3) !important; color: var(--muted); }
   .cell.today .n { background: var(--primary-soft); color: var(--primary); }
   .cell.sel { background: var(--surface-2); }
   .cell.sel .n { background: var(--primary); color: var(--on-primary); }
-  .cell .pill { display: block; font-size: 10px; line-height: 14px; height: 14px; padding: 0 3px; border-radius: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #1e2232; }
+  .cell .pill { display: flex; align-items: center; font-size: 10px; height: 14px; padding: 0 3px; border-radius: 4px; overflow: hidden; color: #1e2232; }
   .cell .pill.light { background: var(--surface-3) !important; color: var(--muted); }
   .cell .more-n { font-size: 10px; color: var(--muted); padding-left: 3px; }
   .sel-day { margin-top: 16px; }
@@ -789,13 +790,13 @@ function renderCalendar() {
       const room = Math.max(0, MAX_ROWS - lanesHere);
       const hidden = covering.filter((sp) => sp.lane >= MAX_ROWS).length + Math.max(0, singles.length - room);
       const cls = ['cell', day.slice(0, 7) !== calMonth ? 'other' : '', day === today ? 'today' : '', day === selectedDay ? 'sel' : '', i === 0 ? 'sun' : i === 6 ? 'sat' : '', HOLIDAYS[day] ? 'hd' : ''].join(' ');
-      const pills = singles.slice(0, room).map((x) => `<span class="pill ${x.e.cancelled ? 'light' : ''}" style="background:${hex(x.e.color)}${repStyle(x.e)}">${esc(x.e.title)}</span>`).join('');
+      const pills = singles.slice(0, room).map((x) => `<span class="pill ${x.e.cancelled ? 'light' : ''}" style="background:${hex(x.e.color)}${repStyle(x.e)}"><i>${esc(x.e.title)}</i></span>`).join('');
       const more = hidden > 0 ? `<span class="more-n">+${hidden}</span>` : '';
       html += `<button class="${cls}" data-day="${day}"><span class="n">${date.getDate()}</span>${lanesHere ? `<span class="lanes" style="height:${lanesHere * LANE - 2}px"></span>` : ''}${pills}${more}</button>`;
     });
     for (const sp of shown) {
       const cls = ['span', sp.contL ? 'cont-l' : '', sp.contR ? 'cont-r' : '', sp.e.cancelled ? 'light' : ''].join(' ');
-      html += `<span class="${cls}" style="left:calc(${sp.from} * 100% / 7 + ${sp.contL ? 0 : 2}px);width:calc(${sp.to - sp.from + 1} * 100% / 7 - ${(sp.contL ? 0 : 2) + (sp.contR ? 0 : 2)}px);top:${29 + sp.lane * LANE}px;background:${hex(sp.e.color)}${repStyle(sp.e)}">${esc(sp.e.title)}</span>`;
+      html += `<span class="${cls}" style="left:calc(${sp.from} * 100% / 7 + ${sp.contL ? 0 : 2}px);width:calc(${sp.to - sp.from + 1} * 100% / 7 - ${(sp.contL ? 0 : 2) + (sp.contR ? 0 : 2)}px);top:${29 + sp.lane * LANE}px;background:${hex(sp.e.color)}${repStyle(sp.e)}"><i>${esc(sp.e.title)}</i></span>`;
     }
     html += '</div>';
     d = addDays(d, 7);
