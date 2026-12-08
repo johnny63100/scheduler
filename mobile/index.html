@@ -114,6 +114,10 @@
   .cal-head .mode-btn { width: auto; border-radius: 999px; padding: 0 12px; font-size: 13px; font-weight: 600; color: var(--text); }
   .cal-head .today-btn { width: auto; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
   .month { background: var(--surface); border-radius: var(--radius); padding: 8px 4px 6px; }
+  .month.in-next { animation: in-next .22s ease-out; }
+  .month.in-prev { animation: in-prev .22s ease-out; }
+  @keyframes in-next { from { transform: translateX(28px); opacity: .3; } }
+  @keyframes in-prev { from { transform: translateX(-28px); opacity: .3; } }
   .month .dows, .month .week { display: grid; grid-template-columns: repeat(7, 1fr); }
   .month .dows span { text-align: center; font-size: 11px; color: var(--muted); padding-bottom: 6px; }
   .month .dows span:first-child, .cell.sun .n, .cell.hd .n { color: #e0566b; }
@@ -1181,6 +1185,23 @@ function onEventTap(e) {
   return false;
 }
 
+// Swipe the month grid sideways for the next / previous month.
+let swipe = null;
+$('#p-calendar').addEventListener('touchstart', (e) => {
+  swipe = e.touches.length === 1 && e.target.closest('.month') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+}, { passive: true });
+$('#p-calendar').addEventListener('touchend', (e) => {
+  if (!swipe) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const step = dx < 0 ? 1 : -1;
+  const [y, m] = calMonth.split('-').map(Number);
+  calMonth = ymd(new Date(y, m - 1 + step, 1)).slice(0, 7);
+  renderCalendar();
+  $('#p-calendar .month')?.classList.add(step > 0 ? 'in-next' : 'in-prev');
+});
 $('#p-calendar').addEventListener('click', (e) => {
   if (onEventTap(e)) return;
   const nav = e.target.closest('[data-cal]');
