@@ -10,7 +10,10 @@ import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.webkit.JavascriptInterface
+import android.webkit.WebSettings
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -31,6 +34,11 @@ class MainActivity : Activity() {
         web.setBackgroundColor(getColor(R.color.page_bg))
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        // Online: always fetch the page fresh, so a page update shows on the next start.
+        // Offline: fall back to the last copy.
+        val cm = getSystemService(ConnectivityManager::class.java)
+        val online = cm?.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        web.settings.cacheMode = if (online) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_CACHE_ELSE_NETWORK
         web.addJavascriptInterface(Bridge(), "HolmesAndroid")
         web.webViewClient = object : WebViewClient() {
             // Links to other sites open in the browser.
