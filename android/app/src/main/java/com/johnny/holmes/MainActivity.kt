@@ -12,6 +12,9 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.app.AlertDialog
+import android.webkit.JsResult
+import android.webkit.WebChromeClient
 import android.webkit.JavascriptInterface
 import android.webkit.WebSettings
 import android.webkit.WebResourceRequest
@@ -40,6 +43,27 @@ class MainActivity : Activity() {
         val online = cm?.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
         web.settings.cacheMode = if (online) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_CACHE_ELSE_NETWORK
         web.addJavascriptInterface(Bridge(), "HolmesAndroid")
+        // Without this, the page's confirm() always answers "no" (so deleting did nothing).
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onJsConfirm(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
+                AlertDialog.Builder(this@MainActivity)
+                    .setMessage(message)
+                    .setPositiveButton("확인") { _, _ -> result.confirm() }
+                    .setNegativeButton("취소") { _, _ -> result.cancel() }
+                    .setOnCancelListener { result.cancel() }
+                    .show()
+                return true
+            }
+
+            override fun onJsAlert(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
+                AlertDialog.Builder(this@MainActivity)
+                    .setMessage(message)
+                    .setPositiveButton("확인") { _, _ -> result.confirm() }
+                    .setOnCancelListener { result.confirm() }
+                    .show()
+                return true
+            }
+        }
         web.webViewClient = object : WebViewClient() {
             // Links to other sites open in the browser.
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
