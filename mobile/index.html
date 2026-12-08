@@ -238,6 +238,13 @@
   .switch:checked::after { transform: translateX(18px); }
   .colors { display: flex; gap: 10px; flex-wrap: wrap; }
   .colors button { width: 30px; height: 30px; border-radius: 50%; border: 3px solid transparent; padding: 0; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tags button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--surface-3); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+  .tags button i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .tags button.on { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 18%, var(--surface)); font-weight: 600; }
+  .tags button b { font-size: 10px; color: var(--muted); font-weight: 600; }
+  .tag-hint { margin: 6px 2px 0; font-size: 12px; color: var(--muted); }
+  .colors.dim { opacity: .35; }
   .colors button.on { border-color: var(--surface); box-shadow: 0 0 0 2px var(--text); }
   .btn { width: 100%; border: 0; border-radius: 14px; padding: 14px; font-weight: 700; font-size: 16px; background: var(--primary); color: var(--on-primary); margin-top: 6px; }
   .btn:disabled { opacity: .5; }
@@ -357,6 +364,7 @@
       </select>
     </div>
     <div class="field"><label>색</label><div class="colors" id="colors"></div></div>
+    <div class="field" id="tag-field" hidden><label>태그</label><div class="tags" id="tags"></div><p class="tag-hint" id="tag-hint" hidden>첫 태그 색으로 표시</p></div>
     <div class="scope" id="scope" hidden>
       <p>반복 일정이에요. 어디까지 바꿀까요?</p>
       <div class="seg" style="margin:0">
@@ -496,6 +504,7 @@ let showPast = false;
 let selectedDay = todayStr();
 let kind = 'event';
 let color = PALETTE[0];
+let pickedTags = [];   // tag ids in the order picked; the first gives the colour
 let loading = false;
 let channel = null;
 
@@ -687,18 +696,37 @@ function allEvents() {
       list = list.filter((e) => !(p.scope === 'all' || !e.repeats ? e.id === p.id : sameOcc(e, p)));
     } else if (r.kind === 'update_event') {
       list = list.map((e) => {
-        if (sameOcc(e, p)) return { ...e, ...fromForm(p), color: p.color ?? e.color, reminder: p.reminder, pending: !r.applied_at };
-        if (p.scope === 'all' && e.id === p.id) return { ...e, title: p.title, color: p.color ?? e.color, location: p.location || '', memo: p.memo || '', pending: !r.applied_at };
+        if (sameOcc(e, p)) return { ...e, ...fromForm(p), color: p.color ?? e.color, tags: p.tags ?? e.tags, reminder: p.reminder, pending: !r.applied_at };
+        if (p.scope === 'all' && e.id === p.id) return { ...e, title: p.title, color: p.color ?? e.color, tags: p.tags ?? e.tags, location: p.location || '', memo: p.memo || '', pending: !r.applied_at };
         return e;
       });
     }
   }
   for (const r of pending()) {
     if (r.kind !== 'add_event') continue;
-    list.push({ ...fromForm(r.payload), color: r.payload.color ?? PALETTE[0], pending: !r.applied_at, error: r.error });
+    list.push({ ...fromForm(r.payload), color: r.payload.color ?? PALETTE[0], tags: r.payload.tags ?? [], pending: !r.applied_at, error: r.error });
   }
-  return list;
+  // Like the PC: a tagged event is drawn in its first tag's colour.
+  return list.map((e) => ({ ...e, baseColor: e.color, color: tagById(e.tags?.[0])?.color ?? e.color }));
 }
+const tagById = (id) => (id == null ? null : (snapshot?.tags ?? []).find((t) => t.id === id));
+function renderTags() {
+  const list = [...(snapshot?.tags ?? [])].sort((a, b) => (a.category || '\uffff').localeCompare(b.category || '\uffff') || a.name.localeCompare(b.name));
+  $('#tag-field').hidden = !list.length;
+  $('#tags').innerHTML = list.map((t) => {
+    const n = pickedTags.indexOf(t.id);
+    return `<button type="button" data-tag="${t.id}" class="${n >= 0 ? 'on' : ''}" style="--tc:${hex(t.color)}"><i style="background:${hex(t.color)}"></i>${esc(t.name)}${n >= 0 && pickedTags.length > 1 ? `<b>${n + 1}</b>` : ''}</button>`;
+  }).join('');
+  $('#tag-hint').hidden = !pickedTags.length;
+  $('#colors').classList.toggle('dim', pickedTags.length > 0);
+}
+$('#tags').onclick = (e) => {
+  const b = e.target.closest('[data-tag]');
+  if (!b) return;
+  const id = Number(b.dataset.tag);
+  pickedTags = pickedTags.includes(id) ? pickedTags.filter((x) => x !== id) : [...pickedTags, id];
+  renderTags();
+};
 
 /** Meals or workouts with the phone's unapplied saves and deletes on top. */
 function healthList(key, saveKind, deleteKind, source = snapshot?.health) {
@@ -1445,7 +1473,8 @@ function openSheet(ev = null) {
       f.reminder.insertAdjacentHTML('beforeend', `<option value="${ev.reminder}">${ev.reminder}분 전</option>`);
       f.reminder.value = String(ev.reminder);
     }
-    color = ev.color;
+    color = ev.baseColor ?? ev.color;
+    pickedTags = (ev.tags ?? []).filter((id) => tagById(id));
   } else {
     const day = selectedDay < todayStr() ? todayStr() : selectedDay;
     f.start_date.value = day;
@@ -1455,7 +1484,9 @@ function openSheet(ev = null) {
     f.start_time.value = `${pad(h)}:00`;
     f.end_time.value = `${pad(Math.min(h + 1, 23))}:${h + 1 > 23 ? '55' : '00'}`;
     color = PALETTE[0];
+    pickedTags = [];
   }
+  renderTags();
   syncColors();
   timedFields();
   const t = $('#f-todo');
@@ -1493,7 +1524,7 @@ $('#f-event').onsubmit = async (e) => {
     title, all_day, start_date, end_date,
     start_time: all_day ? null : f.start_time.value || null,
     end_time: all_day ? null : f.end_time.value || null,
-    location: f.location.value.trim(), memo: f.memo.value, color,
+    location: f.location.value.trim(), memo: f.memo.value, color, tags: pickedTags,
     reminder: f.reminder.value ? Number(f.reminder.value) : null,
   };
   f.querySelector('[type=submit]').disabled = true;

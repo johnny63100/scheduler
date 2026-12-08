@@ -314,6 +314,7 @@ fn snapshot(db: &Db) -> db::DbResult<Value> {
                 "cancelled": e.cancelled,
                 "repeats": e.repeat.is_some(),
                 "reminder": e.reminder,
+                "tags": e.tags,
             })
         })
         .collect();
@@ -391,6 +392,7 @@ fn snapshot(db: &Db) -> db::DbResult<Value> {
         "from": from,
         "to": to,
         "events": events,
+        "tags": db.tags()?,
         "todo_groups": groups,
         "todos": todos,
     }))
@@ -420,6 +422,20 @@ struct NewEvent {
     memo: String,
     color: Option<u32>,
     reminder: Option<i64>,
+    /// Tag ids in the order picked (the first gives the colour). `None` = leave as is.
+    tags: Option<Vec<i64>>,
+}
+
+/// The picked tags that still exist on the PC, in order, without repeats.
+fn known_tags(db: &Db, picked: &[i64]) -> Result<Vec<i64>, String> {
+    let all = db.tags().map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    for id in picked {
+        if all.iter().any(|t| t.id == *id) && !out.contains(id) {
+            out.push(*id);
+        }
+    }
+    Ok(out)
 }
 
 /// Edit of an event shown on the phone. `occurrence` and `scope` matter only for repeating events.
@@ -548,7 +564,7 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
                 exdates: vec![],
                 occurrence: None,
                 cancelled: false,
-                tags: vec![],
+                tags: known_tags(db, n.tags.as_deref().unwrap_or(&[]))?,
                 reminder: n.reminder.filter(|m| *m >= 0),
             };
             db.save_event(&event, Scope::All).map(|_| ()).map_err(|e| e.to_string())
@@ -571,6 +587,7 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
                 memo: n.memo,
                 reminder: n.reminder.filter(|m| *m >= 0),
                 occurrence: edit.occurrence.filter(|_| stored.repeat.is_some()),
+                tags: match &n.tags { Some(t) => known_tags(db, t)?, None => stored.tags.clone() },
                 ..stored
             };
             db.save_event(&event, edit.scope).map(|_| ()).map_err(|e| e.to_string())
@@ -722,6 +739,7 @@ fn check(result: reqwest::Result<reqwest::blocking::Response>) -> Result<reqwest
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::db::Tag;
 
     fn temp_db() -> Db {
         let path = std::env::temp_dir().join(format!("nora-cloud-test-{}.sqlite3", std::process::id() as u128 * 1000 + rand_suffix()));
@@ -735,6 +753,25 @@ mod tests {
 
     fn item(kind: &str, payload: Value) -> InboxItem {
         InboxItem { id: 1, kind: kind.into(), payload }
+    }
+
+    #[test]
+    fn phone_events_keep_their_tags() {
+        let db = temp_db();
+        let today = Local::now().date_naive();
+        let a = db.save_tag(&Tag { id: 0, name: "공부".into(), color: 0x4aa8ff, category: String::new() }).unwrap();
+        let b = db.save_tag(&Tag { id: 0, name: "약속".into(), color: 0xff8800, category: String::new() }).unwrap();
+        apply(&db, &item("add_event", json!({ "title": "학원", "start_date": today, "tags": [b, 9999, a, b] }))).unwrap();
+        let snap = snapshot(&db).unwrap();
+        assert_eq!(snap["tags"].as_array().unwrap().len(), 2);
+        let e = snap["events"][0].clone();
+        assert_eq!(e["tags"], json!([b, a]));
+        let id = e["id"].as_i64().unwrap();
+        // Leaving tags out keeps them; an empty list clears them.
+        apply(&db, &item("update_event", json!({ "id": id, "title": "학원2", "start_date": today }))).unwrap();
+        assert_eq!(snapshot(&db).unwrap()["events"][0]["tags"], json!([b, a]));
+        apply(&db, &item("update_event", json!({ "id": id, "title": "학원3", "start_date": today, "tags": [] }))).unwrap();
+        assert_eq!(snapshot(&db).unwrap()["events"][0]["tags"], json!([]));
     }
 
     #[test]
