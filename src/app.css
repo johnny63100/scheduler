@@ -846,7 +846,8 @@ input[type='time'] {
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--surface-3);
-  padding-left: 2px;
+  padding-left: 10px;
+  padding-right: 10px;
 }
 .textarea { border: 1px solid var(--surface-3); padding-left: 10px; }
 .input:focus,

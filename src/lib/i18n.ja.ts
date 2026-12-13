@@ -14,7 +14,7 @@ export const ja: Record<Key, string> = {
   'nav.pomodoro': 'ポモドーロ',
   'nav.memos': 'メモ',
   'nav.stickies': '付箋',
-  'st.subtitle': '短い一行メモを貼っておけます。スマホでも見られます。',
+  'st.subtitle': '短い一行メモ',
   'st.placeholder': '一行メモを書いて Enter',
   'st.add': '貼る',
   'st.color': 'メモの色',

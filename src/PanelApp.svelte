@@ -4,7 +4,8 @@
   // dialogs and stores as the main window; links to other pages open the main window.
   import { onMount } from 'svelte';
   import { fly } from 'svelte/transition';
-  import { AppWindow, ChevronDown, ChevronUp, CircleCheck, Pin, PinOff } from '@lucide/svelte';
+  import { AppWindow, ChevronDown, ChevronUp, Pin, PinOff } from '@lucide/svelte';
+  import logo from './assets/holmes.svg';
   import ContextMenu from './components/ContextMenu.svelte';
   import ScopeDialog from './components/ScopeDialog.svelte';
   import EventHoverCard from './components/EventHoverCard.svelte';
@@ -65,7 +66,7 @@
 
 <div class="panel" class:collapsed>
   <header data-tauri-drag-region>
-    <span class="logo" data-tauri-drag-region><CircleCheck size={15} strokeWidth={2.5} /></span>
+    <img class="logo" src={logo} alt="" draggable="false" data-tauri-drag-region />
     <span class="name" data-tauri-drag-region>Holmes</span>
     <span class="spacer" data-tauri-drag-region></span>
     <button class="icon-btn" onclick={toggleOnTop} title={onTop ? t('panel.unpin') : t('panel.pin')} aria-pressed={onTop}>
@@ -137,9 +138,7 @@
     place-items: center;
     width: 24px;
     height: 24px;
-    border-radius: 3px;
-    background: linear-gradient(140deg, var(--primary), var(--accent-2));
-    color: #fff;
+    display: block;
   }
   .name {
     font-weight: 750;

@@ -473,7 +473,7 @@
   .list {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
   }
   .folders-label {
     padding: 18px 12px 8px;
@@ -505,7 +505,7 @@
     align-items: center;
     gap: 9px;
     min-width: 0;
-    height: 36px;
+    height: 40px;
     padding: 0 10px;
     border: 1.5px solid transparent;
     border-radius: 3px;
