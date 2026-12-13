@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import {
-    CalendarPlus, ChevronLeft, ChevronRight, CopyPlus, Flame, Pencil, Plus, Salad, Settings2, Trash, Utensils, CircleCheck, Circle,
+    CalendarPlus, ChevronLeft, ChevronRight, CopyPlus, Flame, ListPlus, Pencil, Plus, Salad, Settings2, Star, Trash, Utensils, CircleCheck, Circle, X,
   } from '@lucide/svelte';
   import Modal from '../components/Modal.svelte';
   import DateField from '../components/DateField.svelte';
@@ -12,6 +12,7 @@
   import {
     EXERCISES, MAX_KCAL, MAX_MINUTES, SLOTS, dayTotals, estimateBurn, exerciseOf, fmtKcal, fmtNum, healthSettings,
     loadHealthSettings, saveHealthSettings, slotForNow, slotOf,
+    healthLists, loadHealthLists, saveFavorites, saveRoutines, sameFood, type WorkoutRoutine,
   } from '../lib/health.svelte';
   import { t } from '../lib/i18n.svelte';
   import { openMenu } from '../lib/menu.svelte';
@@ -45,7 +46,72 @@
 
   onMount(() => {
     if (!healthSettings.loaded) loadHealthSettings();
+    if (!healthLists.loaded) loadHealthLists();
   });
+
+  // ---- Favourite foods; calories filled in from favourites or what you logged before.
+  let kcalTouched = $state(false);
+  const isFav = $derived(!!foodName.trim() && healthLists.favorites.some((f) => sameFood(f.name, foodName)));
+  const knownKcal = (name: string): number | null => {
+    if (!name.trim()) return null;
+    const fav = healthLists.favorites.find((f) => sameFood(f.name, name));
+    if (fav) return fav.kcal;
+    for (let i = history.length - 1; i >= 0; i--) if (sameFood(history[i].name, name)) return history[i].kcal;
+    return null;
+  };
+  $effect(() => {
+    const k = knownKcal(foodName);
+    if (!kcalTouched) foodKcal = k === null ? '' : String(k);
+  });
+  async function toggleFav() {
+    const name = foodName.trim();
+    if (!name) return foodInput?.focus();
+    if (isFav) {
+      await saveFavorites(healthLists.favorites.filter((f) => !sameFood(f.name, name)));
+      toast(t('hl.favRemoved', { name }));
+    } else {
+      await saveFavorites([...healthLists.favorites, { name, kcal: Math.round(Number(foodKcal) || 0) }]);
+      toast(t('hl.favAdded', { name }));
+    }
+  }
+  const removeFav = (name: string) => saveFavorites(healthLists.favorites.filter((f) => !sameFood(f.name, name)));
+
+  // ---- Workout routines: a saved set of exercises logged in one go.
+  let editingRoutine = $state<WorkoutRoutine | null>(null);
+  async function logRoutine(r: WorkoutRoutine) {
+    for (const it of r.items) {
+      const kcal = it.kcal ?? estimateBurn(it.kind, it.minutes);
+      await api.saveWorkout({ id: 0, date: day, kind: it.kind, minutes: it.minutes, kcal, note: it.note || r.name });
+    }
+    data.version++;
+    toast(t('hl.routineLogged', { name: r.name }));
+  }
+  function newRoutine() {
+    editingRoutine = { id: 0, name: '', items: [{ kind: exKind, minutes: Number(exMinutes) || 30, kcal: null, note: '' }] };
+  }
+  function routineFromDay() {
+    if (!editingRoutine || !workouts.length) return;
+    editingRoutine.items = workouts.map((w) => ({ kind: w.kind, minutes: w.minutes, kcal: w.kcal === estimateBurn(w.kind, w.minutes) ? null : w.kcal, note: w.note }));
+  }
+  async function saveRoutine() {
+    const r = editingRoutine;
+    if (!r) return;
+    const name = r.name.trim();
+    if (!name) return toast(t('hl.nameRequired'), 'error');
+    const items = r.items.filter((it) => it.minutes > 0).map((it) => ({ ...it, minutes: Math.round(it.minutes), kcal: it.kcal === null || Number.isNaN(it.kcal) ? null : Math.round(it.kcal) }));
+    if (!items.length) return toast(t('hl.routineEmpty'), 'error');
+    const list = healthLists.routines;
+    const saved = { id: r.id || Date.now(), name, items };
+    await saveRoutines(r.id ? list.map((x) => (x.id === r.id ? saved : x)) : [...list, saved]);
+    editingRoutine = null;
+    toast(t('hl.routineSaved'));
+  }
+  async function deleteRoutine(r: WorkoutRoutine) {
+    await saveRoutines(healthLists.routines.filter((x) => x.id !== r.id));
+    editingRoutine = null;
+    toast(t('hl.routineDeleted'));
+  }
+  const routineMinutes = (r: WorkoutRoutine) => r.items.reduce((a, it) => a + it.minutes, 0);
 
   $effect(() => {
     data.version;
@@ -113,6 +179,7 @@
     if (ok !== undefined) {
       foodName = '';
       foodKcal = '';
+      kcalTouched = false;
       foodInput?.focus();
     }
   }
@@ -120,6 +187,7 @@
   function pickRecent(r: { name: string; kcal: number }) {
     foodName = r.name;
     foodKcal = String(r.kcal);
+    kcalTouched = true;
     foodInput?.focus();
   }
 
@@ -336,10 +404,22 @@
             onkeydown={(e) => e.key === 'Enter' && addFood()}
           />
           <div class="kcal-field">
-            {@render unitInput(foodKcal, (v) => (foodKcal = v), 'kcal', { label: t('hl.kcal'), max: MAX_KCAL, onenter: addFood })}
+            {@render unitInput(foodKcal, (v) => { foodKcal = v; kcalTouched = v !== ''; }, 'kcal', { label: t('hl.kcal'), max: MAX_KCAL, onenter: addFood })}
           </div>
+          <button class="icon-btn fav-btn" class:on={isFav} onclick={toggleFav} title={isFav ? t('hl.favRemove') : t('hl.favAdd')}><Star size={17} /></button>
           <button class="btn primary" onclick={addFood}><Plus size={17} /> {t('common.add')}</button>
         </div>
+        {#if healthLists.favorites.length}
+          <div class="recent">
+            <span class="faint small">{t('hl.favorites')}</span>
+            {#each healthLists.favorites as f (f.name)}
+              <span class="recent-chip fav">
+                <button class="fav-pick" onclick={() => pickRecent(f)}><span class="truncate">{f.name}</span><span class="faint tabular">{fmtNum(f.kcal)}</span></button>
+                <button class="fav-x" onclick={() => removeFav(f.name)} title={t('hl.favRemove')}><X size={11} /></button>
+              </span>
+            {/each}
+          </div>
+        {/if}
         {#if recent.length}
           <div class="recent">
             <span class="faint small">{t('hl.recent')}</span>
@@ -395,6 +475,19 @@
         <span class="muted small tabular">
           {fmtKcal(totals.burned)}{#if totals.minutes}{` · ${t('hl.minutes', { n: totals.minutes })}`}{/if}
         </span>
+      </div>
+
+      <div class="routines">
+        <span class="faint small">{t('hl.routines')}</span>
+        {#each healthLists.routines as r (r.id)}
+          <span class="routine-chip">
+            <button class="r-log" onclick={() => logRoutine(r)} title={t('hl.routineHint')}>
+              <span class="truncate">{r.name}</span><span class="faint tabular">{t('hl.minutes', { n: routineMinutes(r) })}</span>
+            </button>
+            <button class="r-edit" onclick={() => (editingRoutine = structuredClone($state.snapshot(r)))} title={t('hl.routineEdit')}><Pencil size={11} /></button>
+          </span>
+        {/each}
+        <button class="r-new" onclick={newRoutine}><ListPlus size={14} /> {t('hl.routineNew')}</button>
       </div>
 
       <div class="form">
@@ -530,6 +623,37 @@
       <span class="spacer"></span>
       <button class="btn ghost" onclick={() => (editingWorkout = null)}>{t('common.cancel')}</button>
       <button class="btn primary" onclick={saveWorkoutEdit}>{t('common.save')}</button>
+    {/snippet}
+  </Modal>
+{/if}
+
+{#if editingRoutine}
+  <Modal title={editingRoutine.id ? t('hl.routineEdit') : t('hl.routineNew')} onclose={() => (editingRoutine = null)} width={560}>
+    <div class="field">
+      <label for="rt-name">{t('common.name')}</label>
+      <!-- svelte-ignore a11y_autofocus -->
+      <input id="rt-name" class="input" placeholder={t('hl.routinePlaceholder')} bind:value={editingRoutine.name} autofocus />
+    </div>
+    <div class="rt-items">
+      {#each editingRoutine.items as it, i (i)}
+        <div class="rt-row">
+          <div class="rt-kind"><Select bind:value={it.kind} options={EXERCISES.map((x) => ({ value: x.id, label: t(x.label), color: x.color }))} label={t('hl.exercise')} /></div>
+          <div class="rt-num">{@render unitInput(String(it.minutes), (v) => (it.minutes = Number(v)), t('hl.minUnit'), { label: t('hl.duration'), max: MAX_MINUTES })}</div>
+          <div class="rt-num">{@render unitInput(it.kcal === null ? '' : String(it.kcal), (v) => (it.kcal = v === '' ? null : Number(v)), 'kcal', { label: t('hl.burnKcal'), placeholder: String(estimateBurn(it.kind, it.minutes)), max: MAX_KCAL })}</div>
+          <input class="input rt-note" placeholder={t('hl.notePlaceholder')} bind:value={it.note} />
+          <button class="icon-btn danger" onclick={() => editingRoutine && editingRoutine.items.splice(i, 1)} title={t('common.delete')}><X size={14} /></button>
+        </div>
+      {/each}
+      <div class="rt-actions">
+        <button class="btn small" onclick={() => editingRoutine?.items.push({ kind: 'strength', minutes: 30, kcal: null, note: '' })}><Plus size={14} /> {t('hl.routineAddItem')}</button>
+        {#if workouts.length}<button class="btn small ghost" onclick={routineFromDay}><CopyPlus size={14} /> {t('hl.routineFromDay')}</button>{/if}
+      </div>
+    </div>
+    {#snippet footer()}
+      {#if editingRoutine?.id}<ConfirmButton onconfirm={() => editingRoutine && deleteRoutine(editingRoutine)} />{/if}
+      <span class="spacer"></span>
+      <button class="btn ghost" onclick={() => (editingRoutine = null)}>{t('common.cancel')}</button>
+      <button class="btn primary" onclick={saveRoutine}>{t('common.save')}</button>
     {/snippet}
   </Modal>
 {/if}
@@ -859,6 +983,25 @@
     font-weight: 600;
     cursor: pointer;
   }
+  .fav-btn { color: var(--faint); }
+  .fav-btn.on { color: #f2a93b; }
+  .fav-btn.on :global(svg) { fill: currentColor; }
+  .recent-chip.fav { padding: 0; gap: 0; }
+  .fav-pick, .fav-x { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; padding: 0 4px 0 10px; height: 100%; min-width: 0; }
+  .fav-x { padding: 0 8px 0 2px; color: var(--faint); }
+  .fav-x:hover { color: var(--danger); }
+  .routines { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 12px; }
+  .routine-chip { display: inline-flex; align-items: center; height: 30px; border: 1px solid var(--text); }
+  .r-log, .r-edit, .r-new { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--text); cursor: pointer; height: 100%; }
+  .r-log { padding: 0 6px 0 10px; font-weight: 600; max-width: 220px; }
+  .r-log:hover { background: var(--surface-2); }
+  .r-edit { padding: 0 8px; color: var(--faint); border-left: 1px solid var(--surface-3); }
+  .r-edit:hover { color: var(--text); }
+  .r-new { color: var(--muted); padding: 0 6px; height: 30px; }
+  .r-new:hover { color: var(--text); }
+  .rt-items { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .rt-row { display: grid; grid-template-columns: 150px 96px 110px 1fr 32px; gap: 8px; align-items: center; }
+  .rt-actions { display: flex; gap: 8px; margin-top: 4px; }
   .recent-chip:hover {
     border-color: var(--primary);
   }

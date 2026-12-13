@@ -363,6 +363,9 @@ fn snapshot(db: &Db) -> db::DbResult<Value> {
         "weight": db.setting_or("health.weight", 60f64),
         "meals": db.meals_between(hfrom, hto)?,
         "workouts": db.workouts_between(hfrom, hto)?,
+        // Favourite foods and workout routines, as the PC keeps them (JSON lists).
+        "favorites": db.setting("health.favorites")?.and_then(|v| serde_json::from_str::<Value>(&v).ok()).unwrap_or(json!([])),
+        "routines": db.setting("health.routines")?.and_then(|v| serde_json::from_str::<Value>(&v).ok()).unwrap_or(json!([])),
     });
     // Money book: from the first day of last month to a month ahead (planned payments).
     let this_month = today.with_day(1).unwrap_or(today);

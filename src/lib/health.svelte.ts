@@ -99,3 +99,55 @@ export function dayTotals(
   const minutes = workouts.reduce((s, w) => s + w.minutes, 0);
   return { eaten, planned, burned, minutes, left: goal - eaten + burned };
 }
+
+// ---- Favourite foods and workout routines (kept as settings) ----------------
+
+export interface FavFood {
+  name: string;
+  kcal: number;
+}
+export interface RoutineItem {
+  kind: string;
+  minutes: number;
+  /** null = use the estimate. */
+  kcal: number | null;
+  note: string;
+}
+export interface WorkoutRoutine {
+  id: number;
+  name: string;
+  items: RoutineItem[];
+}
+
+export const healthLists = $state({ favorites: [] as FavFood[], routines: [] as WorkoutRoutine[], loaded: false });
+
+function parseList<T>(raw: string | null): T[] {
+  try {
+    const v = JSON.parse(raw ?? '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function loadHealthLists() {
+  const [fav, rt] = await Promise.all([
+    api.getSetting('health.favorites').catch(() => null),
+    api.getSetting('health.routines').catch(() => null),
+  ]);
+  healthLists.favorites = parseList<FavFood>(fav).filter((f) => f && typeof f.name === 'string');
+  healthLists.routines = parseList<WorkoutRoutine>(rt).filter((r) => r && Array.isArray(r.items));
+  healthLists.loaded = true;
+}
+
+export async function saveFavorites(list: FavFood[]) {
+  healthLists.favorites = list;
+  await api.setSetting('health.favorites', JSON.stringify(list)).catch(() => {});
+}
+
+export async function saveRoutines(list: WorkoutRoutine[]) {
+  healthLists.routines = list;
+  await api.setSetting('health.routines', JSON.stringify(list)).catch(() => {});
+}
+
+export const sameFood = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

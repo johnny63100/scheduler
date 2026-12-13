@@ -339,6 +339,12 @@
   .add-step { border: 0; background: none; font: inherit; font-size: 13px; color: var(--muted); padding: 6px 0 2px 32px; }
   .step-of { font-size: 12.5px; color: var(--muted); margin: 0 2px 8px; }
   .step-of::before { content: '목표 · '; }
+  .favs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -4px 0 12px; }
+  .favs:empty { display: none; }
+  .favs span { font-size: 12px; color: var(--muted); margin-right: 2px; }
+  .favs button { border: 1px solid var(--surface-3); background: transparent; color: var(--text); font: inherit; font-size: 13px; padding: 5px 10px; }
+  .favs button small { color: var(--muted); font-size: 11px; }
+  #w-routines button { border-color: var(--text); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -461,7 +467,8 @@
     <button class="btn" type="submit" id="t-submit">할 일 추가</button>
   </form>
   <form id="f-meal" hidden>
-    <div class="field"><input class="input title" name="name" placeholder="먹은 음식" required /></div>
+    <div class="field"><input class="input title" name="name" placeholder="먹은 음식" required autocomplete="off" /></div>
+    <div class="favs" id="m-favs"></div>
     <div class="row2">
       <div class="field"><label>칼로리 (kcal)</label><input class="input" type="number" name="kcal" inputmode="numeric" min="0" max="20000" placeholder="0" /></div>
       <div class="field"><label>날짜</label><input class="input" type="date" name="date" required /></div>
@@ -487,6 +494,7 @@
     <button class="btn danger" type="button" id="money-delete" hidden>삭제</button>
   </form>
   <form id="f-workout" hidden>
+    <div class="favs" id="w-routines"></div>
     <div class="field"><label>운동</label><select class="input" name="kind" id="w-kind"></select></div>
     <div class="row2">
       <div class="field"><label>시간 (분)</label><input class="input" type="number" name="minutes" inputmode="numeric" min="1" max="1440" required /></div>
@@ -1600,6 +1608,8 @@ function openHealthSheet(k, item = null, slot = null) {
   showKinds(['meal', 'workout']);
   const m = $('#f-meal');
   m.reset();
+  mealKcalTouched = !!item;
+  drawFavs();
   m.date.value = item?.date ?? healthDay;
   setSlot(item?.slot ?? slot ?? (healthDay === todayStr() ? slotForNow() : 'lunch'));
   if (k === 'meal' && item) { m.name.value = item.name; m.kcal.value = item.kcal; m.eaten.checked = !!item.eaten; }
@@ -1618,6 +1628,50 @@ function openHealthSheet(k, item = null, slot = null) {
   setKind(k);
   showSheet();
 }
+
+// Favourite foods (from the PC) as quick picks; calories filled from favourites or past meals.
+let mealKcalTouched = false;
+const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+function knownMealKcal(name) {
+  if (!name.trim()) return null;
+  const fav = (snapshot?.health?.favorites ?? []).find((f) => sameName(f.name, name));
+  if (fav) return fav.kcal;
+  const past = [...(snapshot?.health?.meals ?? [])].reverse().find((m) => sameName(m.name, name));
+  return past ? past.kcal : null;
+}
+function drawFavs() {
+  const favs = snapshot?.health?.favorites ?? [];
+  $('#m-favs').innerHTML = favs.length ? `<span>자주 먹는 메뉴</span>` + favs.map((f, i) => `<button type="button" data-fav="${i}">${esc(f.name)} <small>${fmt(f.kcal)}</small></button>`).join('') : '';
+  const rts = snapshot?.health?.routines ?? [];
+  $('#w-routines').innerHTML = rts.length ? `<span>루틴</span>` + rts.map((r, i) => `<button type="button" data-routine="${i}">${esc(r.name)} <small>${r.items.reduce((a, x) => a + x.minutes, 0)}분</small></button>`).join('') : '';
+}
+$('#m-favs').onclick = (e) => {
+  const b = e.target.closest('[data-fav]');
+  if (!b) return;
+  const f = snapshot.health.favorites[Number(b.dataset.fav)];
+  const form = $('#f-meal');
+  form.name.value = f.name; form.kcal.value = f.kcal; mealKcalTouched = true;
+};
+$('#f-meal').name.oninput = () => {
+  if (mealKcalTouched) return;
+  const k = knownMealKcal($('#f-meal').name.value);
+  $('#f-meal').kcal.value = k ?? '';
+};
+$('#f-meal').kcal.oninput = () => { mealKcalTouched = $('#f-meal').kcal.value !== ''; };
+$('#w-routines').onclick = async (e) => {
+  const b = e.target.closest('[data-routine]');
+  if (!b) return;
+  const r = snapshot.health.routines[Number(b.dataset.routine)];
+  const date = $('#f-workout').date.value || healthDay;
+  if (!confirm(`“${r.name}” 운동 ${r.items.length}개 기록?`)) return;
+  const w = Number(snapshot?.health?.weight) || 60;
+  let ok = true;
+  for (const it of r.items) {
+    const kcal = it.kcal ?? Math.round((exOf(it.kind)[2] * w * it.minutes) / 60);
+    ok = (await send('save_workout', { id: 0, date, kind: it.kind, minutes: it.minutes, kcal, note: it.note || r.name })) && ok;
+  }
+  if (ok) { healthDay = date; closeSheet(); toast(`${r.name} 보냄`); }
+};
 
 $('#f-meal').onsubmit = async (e) => {
   e.preventDefault();
