@@ -117,8 +117,8 @@ class CalendarWidget : AppWidgetProvider() {
             // Fewer bars per day on a short widget.
             val heightDp = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 300)
             val first = month.atDay(1)
-            val start = first.minusDays((first.dayOfWeek.value % 7).toLong()) // Sunday first
-            val weeks = ((first.dayOfWeek.value % 7) + month.lengthOfMonth() + 6) / 7
+            val start = first.minusDays((first.dayOfWeek.value - 1).toLong()) // Monday first
+            val weeks = ((first.dayOfWeek.value - 1) + month.lengthOfMonth() + 6) / 7
             // Bars per day that fit the widget's height (a row is the date + 18dp per bar).
             val rowDp = (heightDp - 80) / weeks
             val slots = ((rowDp - 28) / 18).coerceIn(1, 3)
@@ -168,12 +168,12 @@ class CalendarWidget : AppWidgetProvider() {
             val c = RemoteViews(ctx.packageName, R.layout.cal_cell)
             val inMonth = YearMonth.from(day) == month
             val key = day.format(DateTimeFormatter.ISO_LOCAL_DATE)
-            val red = dow == 0 || key in HOLIDAYS
+            val red = day.dayOfWeek == java.time.DayOfWeek.SUNDAY || key in HOLIDAYS
             c.setTextViewText(R.id.day, day.dayOfMonth.toString())
             val dayColor = when {
                 day == today -> R.color.w_on_today
                 red -> if (inMonth) R.color.w_red else R.color.w_red_faint
-                dow == 6 -> if (inMonth) R.color.w_blue else R.color.w_blue_faint
+                day.dayOfWeek == java.time.DayOfWeek.SATURDAY -> if (inMonth) R.color.w_blue else R.color.w_blue_faint
                 else -> if (inMonth) R.color.w_text else R.color.w_faint
             }
             c.textColorRes(ctx, R.id.day, dayColor)

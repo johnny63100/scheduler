@@ -99,7 +99,7 @@
     min-width: 0;
     padding: 0;
     border: none;
-    border-radius: 10px;
+    border-radius: 3px;
     background: transparent;
     font-size: 12.5px;
     font-weight: 550;

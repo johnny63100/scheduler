@@ -74,7 +74,7 @@
     flex-direction: column;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 26px;
+    border-radius: 3px;
     box-shadow: var(--shadow-lg);
     overflow: hidden;
   }

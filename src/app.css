@@ -9,9 +9,9 @@
   --text: #1e2232;
   --muted: #6a7085;
   --faint: #a0a5b6;
-  --primary: #6c63ff;
-  --primary-hover: #5a51f0;
-  --primary-soft: #eeedff;
+  --primary: #1e2232;
+  --primary-hover: #3a3f52;
+  --primary-soft: #e6e9f2;
   --primary-text: #ffffff;
   /* Second accent for gradients (logo, progress bars, greeting). */
   --accent-2: #b084f6;
@@ -59,10 +59,10 @@
   --text: #eceef5;
   --muted: #a1a6b8;
   --faint: #6b7084;
-  --primary: #8b84ff;
-  --primary-hover: #9d97ff;
-  --primary-soft: #2a2852;
-  --primary-text: #ffffff;
+  --primary: #eceef5;
+  --primary-hover: #ffffff;
+  --primary-soft: #2c2f3a;
+  --primary-text: #131419;
   --danger: #ff7a87;
   --danger-soft: #3a2228;
   --success: #45d394;
@@ -223,7 +223,7 @@ textarea {
 }
 ::-webkit-scrollbar-thumb {
   background: var(--surface-3);
-  border-radius: 10px;
+  border-radius: 3px;
   border: 3px solid transparent;
   background-clip: padding-box;
 }
@@ -412,8 +412,8 @@ input[type='time'] {
   width: 22px;
   height: 22px;
   margin: 0;
-  border-radius: 50%;
-  border: 2px solid var(--faint);
+  border-radius: 2px;
+  border: 1.5px solid var(--muted);
   cursor: pointer;
   display: grid;
   place-items: center;
@@ -559,7 +559,7 @@ input[type='time'] {
 .empty-icon {
   width: 64px;
   height: 64px;
-  border-radius: 22px;
+  border-radius: 3px;
   display: grid;
   place-items: center;
   color: var(--primary);
@@ -628,7 +628,7 @@ input[type='time'] {
   width: 28px;
   height: 28px;
   flex: none;
-  border-radius: 9px;
+  border-radius: 3px;
   display: grid;
   place-items: center;
   color: var(--primary);
@@ -688,7 +688,7 @@ input[type='time'] {
   font-family: var(--mono);
   font-size: 0.9em;
   padding: 2px 6px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--surface-2);
 }
 .prose pre {
@@ -705,7 +705,7 @@ input[type='time'] {
   margin: 0.6em 0;
   padding: 4px 16px;
   border-left: 4px solid var(--primary);
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--primary-soft);
   color: var(--muted);
 }
@@ -782,14 +782,16 @@ input[type='time'] {
   pointer-events: none;
 }
 
-/* ---- Calendar events: a solid block of the event's color (--c, text --on-c). ---- */
+/* ---- Calendar events: an index tab in the event's color (--c): a faint wash with a solid edge. ---- */
 
 .event-block {
-  background: var(--c);
-  color: var(--on-c, #fff);
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+  box-shadow: inset 3px 0 0 var(--c);
+  color: var(--text);
+  --on-c: var(--text);
 }
 .event-block:hover {
-  filter: brightness(1.07);
+  background: color-mix(in srgb, var(--c) 34%, transparent);
 }
 /* Repeating events: a slightly deeper outline of their own color instead of a repeat icon. */
 .event-block.repeating {
@@ -803,3 +805,60 @@ input[type='time'] {
 .event-block.cancelled * {
   text-decoration: line-through;
 }
+
+/* ===== "Note" look ========================================================
+   Hairlines and ink rules instead of soft boxes, square corners, no shadows. */
+:root {
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius: 3px;
+  --radius-lg: 3px;
+  --radius-pill: 2px;
+  --shadow-sm: none;
+  --shadow: none;
+  --sidebar: var(--bg);
+}
+.card {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--text);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 16px 2px 4px;
+}
+.chip:not(.event-block) {
+  border-radius: 2px;
+  background: transparent;
+  border: 1px solid var(--surface-3);
+}
+.btn {
+  border-radius: 2px;
+  background: transparent;
+  border-color: var(--surface-3);
+}
+.btn:hover { background: var(--surface-2); }
+.btn.primary { box-shadow: none; background: var(--primary); color: var(--primary-text); }
+.btn.primary:hover { background: var(--primary-hover); }
+.btn.ghost { border-color: transparent; }
+.input,
+.textarea {
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--surface-3);
+  padding-left: 2px;
+}
+.textarea { border: 1px solid var(--surface-3); padding-left: 10px; }
+.input:focus,
+.textarea:focus {
+  background: transparent;
+  border-color: var(--text);
+  box-shadow: none;
+}
+.check { border-radius: 2px !important; }
+.segmented { border-radius: 0; background: transparent; border-bottom: 1px solid var(--border); padding: 0; gap: 0; }
+.segmented button { border-radius: 0; background: transparent !important; box-shadow: none !important; }
+.segmented button.active { box-shadow: inset 0 -2px 0 var(--text) !important; color: var(--text); }
+.w-icon { background: transparent; color: var(--text); width: 18px; border-radius: 0; }
+.w-title:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+h1, h2 { letter-spacing: -0.03em; }

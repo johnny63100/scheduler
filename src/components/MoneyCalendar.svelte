@@ -108,7 +108,7 @@
 
   <div class="card grid-card">
     <div class="grid">
-      {#each names as n, i (i)}<div class="dow" class:sun={i === 0}>{n}</div>{/each}
+      {#each names as n, i (i)}<div class="dow" class:sun={i === 6}>{n}</div>{/each}
       <div class="dow week-h">{t('mc.week')}</div>
       {#each weeks as week, w (w)}
         {#each week as day (day)}
@@ -185,7 +185,7 @@
   .review-icon {
     width: 28px;
     height: 28px;
-    border-radius: 8px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     color: var(--primary);
@@ -257,7 +257,7 @@
     position: relative;
     min-height: 74px;
     padding: 6px 8px;
-    border-radius: 10px;
+    border-radius: 3px;
     border: 1px solid transparent;
     background: color-mix(in srgb, var(--heat-ink) calc(var(--heat) * 100%), var(--surface-2));
     display: flex;
@@ -375,7 +375,7 @@
     color: var(--text);
     cursor: pointer;
     text-align: left;
-    border-radius: 8px;
+    border-radius: 3px;
   }
   .row:hover {
     background: var(--surface-2);
@@ -387,7 +387,7 @@
     width: 28px;
     height: 28px;
     flex: none;
-    border-radius: 8px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     color: var(--c);

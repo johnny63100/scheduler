@@ -251,7 +251,7 @@
     min-width: 0;
     padding: 4px 0;
     border: none;
-    border-radius: 10px;
+    border-radius: 3px;
     background: none;
     font: inherit;
     color: var(--text);
@@ -281,7 +281,7 @@
     width: 30%;
     max-width: 16px;
     min-height: 2px;
-    border-radius: 4px 4px 2px 2px;
+    border-radius: 2px 4px 2px 2px;
   }
   .mlabel {
     font-size: 12px;
@@ -306,7 +306,7 @@
   .cat-icon {
     width: 26px;
     height: 26px;
-    border-radius: 8px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     color: var(--c);
@@ -318,14 +318,14 @@
   }
   .cat-bar {
     height: 8px;
-    border-radius: 999px;
+    border-radius: 2px;
     background: var(--surface-2);
     overflow: hidden;
   }
   .cat-bar span {
     display: block;
     height: 100%;
-    border-radius: 999px;
+    border-radius: 2px;
     background: var(--c);
   }
   .cat-val {
@@ -339,7 +339,7 @@
   .review-icon {
     width: 28px;
     height: 28px;
-    border-radius: 8px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     color: var(--primary);
@@ -354,7 +354,7 @@
   .review {
     text-align: left;
     padding: 12px 14px;
-    border-radius: 12px;
+    border-radius: 3px;
     border: 1px solid var(--border);
     background: var(--surface-2);
     font: inherit;

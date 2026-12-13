@@ -61,7 +61,7 @@
     justify-content: flex-end;
     min-height: 104px;
     padding: 10px 12px;
-    border-radius: 16px;
+    border-radius: 3px;
     overflow: hidden;
     color: #fff;
   }
@@ -114,7 +114,7 @@
   .pill {
     flex: none;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: 2px;
     font-size: 11.5px;
     font-weight: 750;
   }

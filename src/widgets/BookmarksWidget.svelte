@@ -42,7 +42,7 @@
     width: 100%;
     padding: 6px;
     border: none;
-    border-radius: 10px;
+    border-radius: 3px;
     background: none;
     text-align: left;
     cursor: pointer;
@@ -54,7 +54,7 @@
     width: 30px;
     height: 30px;
     flex: none;
-    border-radius: 10px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     color: var(--c);

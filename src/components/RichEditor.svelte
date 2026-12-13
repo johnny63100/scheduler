@@ -168,10 +168,11 @@
     flex-direction: column;
     height: 100%;
     min-height: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    border: 0;
+    border-top: 1px solid var(--text);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
     overflow: hidden;
   }
   .toolbar {
@@ -189,7 +190,7 @@
     display: grid;
     place-items: center;
     border: none;
-    border-radius: 9px;
+    border-radius: 3px;
     background: transparent;
     color: var(--muted);
     cursor: pointer;

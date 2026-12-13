@@ -439,7 +439,7 @@
     height: 42px;
     padding: 0 14px;
     border: none;
-    border-radius: 13px;
+    border-radius: 3px;
     background: transparent;
     color: var(--muted);
     font-weight: 600;
@@ -454,12 +454,13 @@
     flex: none;
   }
   .nav-item:hover {
-    background: var(--surface-2);
+    background: transparent;
     color: var(--text);
   }
   .nav-item.active {
-    background: var(--primary-soft);
-    color: var(--primary);
+    background: transparent;
+    color: var(--text);
+    box-shadow: inset 2px 0 0 var(--text);
   }
   .collapse-btn {
     color: var(--faint);
@@ -592,7 +593,7 @@
     margin-left: 12px;
     padding: 4px 10px;
     border: none;
-    border-radius: 8px;
+    border-radius: 3px;
     background: color-mix(in srgb, var(--bg) 22%, transparent);
     color: inherit;
     font-weight: 700;

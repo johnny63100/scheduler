@@ -272,7 +272,7 @@
     width: 30px;
     height: 30px;
     flex: none;
-    border-radius: 10px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     color: var(--c);
@@ -310,14 +310,14 @@
   .track {
     position: relative;
     height: 10px;
-    border-radius: 99px;
+    border-radius: 2px;
     background: var(--surface-3);
     overflow: visible;
   }
   .fill {
     display: block;
     height: 100%;
-    border-radius: 99px;
+    border-radius: 2px;
     background: var(--c);
     transition: width 0.3s ease;
   }
@@ -399,7 +399,7 @@
   }
   .bar {
     width: min(34px, 70%);
-    border-radius: 7px 7px 3px 3px;
+    border-radius: 3px 7px 3px 3px;
     background: color-mix(in srgb, var(--primary) 35%, transparent);
     transition: height 0.3s ease;
   }

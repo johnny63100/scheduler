@@ -220,10 +220,11 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--text);
+    border-radius: 0;
+    box-shadow: none;
     overflow: hidden;
   }
   .dow {
@@ -347,7 +348,7 @@
     margin: 0 5px;
     padding: 0 7px;
     border: none;
-    border-radius: 6px;
+    border-radius: 2px;
     font-size: 12px;
     font-weight: 600;
     text-align: left;

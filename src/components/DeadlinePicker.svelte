@@ -111,7 +111,7 @@
     height: 32px;
     padding: 0 12px;
     border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: 2px;
     background: var(--surface);
     color: var(--muted);
     font-weight: 600;
@@ -156,7 +156,7 @@
     height: 34px;
     padding: 0 10px;
     border: 1px dashed var(--border);
-    border-radius: 999px;
+    border-radius: 2px;
     background: var(--surface);
     color: var(--muted);
     font-weight: 600;

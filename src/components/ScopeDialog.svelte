@@ -60,7 +60,7 @@
   .icon {
     width: 44px;
     height: 44px;
-    border-radius: 14px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     color: var(--primary);

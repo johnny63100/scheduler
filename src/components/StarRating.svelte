@@ -65,7 +65,7 @@
   }
   .interactive {
     cursor: pointer;
-    border-radius: 6px;
+    border-radius: 2px;
   }
   .base {
     display: inline-flex;

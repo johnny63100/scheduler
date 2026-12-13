@@ -82,7 +82,7 @@
     align-items: center;
     gap: 10px;
     padding: 7px 4px;
-    border-radius: 10px;
+    border-radius: 3px;
     cursor: pointer;
   }
   .row-todo:hover {

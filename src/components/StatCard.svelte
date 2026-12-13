@@ -23,17 +23,18 @@
 
 <style>
   .stat {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--text);
+    border-radius: 0;
     padding: 18px;
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
     min-width: 0;
   }
   .icon {
     width: 36px;
     height: 36px;
-    border-radius: 12px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     margin-bottom: 12px;

@@ -344,7 +344,7 @@
     gap: 4px;
     padding: 22px;
     border: 1px solid var(--border);
-    border-radius: 24px;
+    border-radius: 3px;
     background:
       radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--c) 22%, transparent), transparent 60%),
       var(--surface);
@@ -395,7 +395,7 @@
   .rel {
     margin-top: 8px;
     padding: 3px 10px;
-    border-radius: 999px;
+    border-radius: 2px;
     font-size: 12px;
     font-weight: 650;
     color: var(--ink, color-mix(in srgb, var(--c) 42%, var(--text)));

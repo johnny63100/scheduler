@@ -276,7 +276,7 @@
   .title-icon {
     width: 30px;
     height: 30px;
-    border-radius: 10px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     color: var(--primary);
@@ -329,7 +329,7 @@
   .yearly {
     margin-left: 6px;
     padding: 1px 6px;
-    border-radius: 6px;
+    border-radius: 2px;
     font-size: 11px;
     font-weight: 600;
     color: var(--muted);
@@ -341,7 +341,7 @@
     width: 24px;
     height: 24px;
     flex: none;
-    border-radius: 8px;
+    border-radius: 3px;
     border: 2px solid var(--faint);
     background: transparent;
     display: grid;
@@ -363,7 +363,7 @@
     width: 26px;
     height: 26px;
     flex: none;
-    border-radius: 8px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     color: var(--c);
@@ -393,7 +393,7 @@
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--muted);
-    border-radius: 7px;
+    border-radius: 3px;
     padding: 2px 8px;
     font: inherit;
     font-size: 12px;
@@ -495,7 +495,7 @@
     display: flex;
     gap: 2px;
     height: 10px;
-    border-radius: 999px;
+    border-radius: 2px;
     overflow: hidden;
   }
   .stack span {

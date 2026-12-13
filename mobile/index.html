@@ -120,8 +120,8 @@
   @keyframes in-prev { from { transform: translateX(-28px); opacity: .3; } }
   .month .dows, .month .week { display: grid; grid-template-columns: repeat(7, 1fr); }
   .month .dows span { text-align: center; font-size: 11px; color: var(--muted); padding-bottom: 6px; }
-  .month .dows span:first-child, .cell.sun .n, .cell.hd .n { color: #e0566b; }
-  .month .dows span:last-child, .cell.sat .n { color: #4a83e8; }
+  .month .dows span:last-child, .cell.sun .n, .cell.hd .n { color: #e0566b; }
+  .month .dows span:nth-child(6), .cell.sat .n { color: #4a83e8; }
   .cell { min-height: 64px; border: 0; background: none; padding: 3px 1px 2px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; border-radius: 10px; min-width: 0; text-align: left; }
   .cell .n { align-self: center; font-size: 13px; font-weight: 600; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; }
   .cell.other { opacity: .35; }
@@ -449,7 +449,7 @@
     <div class="seg" id="tkind-seg">
       <button type="button" data-tkind="task" class="on">할 일</button>
       <button type="button" data-tkind="goal">목표</button>
-      <button type="button" data-tkind="pin">늘 기억할 것</button>
+      <button type="button" data-tkind="pin">Remember</button>
     </div>
     <div class="step-of" id="t-parent" hidden></div>
     <div class="field"><input class="input title" name="title" placeholder="할 일" required /></div>
@@ -853,12 +853,12 @@ function renderCalendar() {
   const byDay = dayMap();
   const [y, m] = calMonth.split('-').map(Number);
   const first = new Date(y, m - 1, 1);
-  let d = addDays(ymd(first), -first.getDay());
+  let d = addDays(ymd(first), -((first.getDay() + 6) % 7));   // weeks start on Monday
   let html = `<div class="cal-head"><h2>${y}년 ${m}월</h2>
     <button class="mode-btn" data-go="events">목록</button>
     <button class="today-btn" data-cal="today">오늘</button>
     <button data-cal="-1" aria-label="이전 달">‹</button><button data-cal="1" aria-label="다음 달">›</button></div>`;
-  html += '<div class="month"><div class="dows">' + DOW.map((x) => `<span>${x}</span>`).join('') + '</div>';
+  html += '<div class="month"><div class="dows">' + [...DOW.slice(1), DOW[0]].map((x) => `<span>${x}</span>`).join('') + '</div>';
   const MAX_ROWS = 3;      // bars + pills shown per day
   const LANE = 16;         // px per bar row
   for (let w = 0; w < 6; w++) {
@@ -898,7 +898,7 @@ function renderCalendar() {
       const singles = evs.filter((x) => eventDays(x.e).length < 2);
       const room = Math.max(0, MAX_ROWS - lanesHere);
       const hidden = covering.filter((sp) => sp.lane >= MAX_ROWS).length + Math.max(0, singles.length - room);
-      const cls = ['cell', day.slice(0, 7) !== calMonth ? 'other' : '', day === today ? 'today' : '', day === selectedDay ? 'sel' : '', i === 0 ? 'sun' : i === 6 ? 'sat' : '', HOLIDAYS[day] ? 'hd' : ''].join(' ');
+      const cls = ['cell', day.slice(0, 7) !== calMonth ? 'other' : '', day === today ? 'today' : '', day === selectedDay ? 'sel' : '', i === 6 ? 'sun' : i === 5 ? 'sat' : '', HOLIDAYS[day] ? 'hd' : ''].join(' ');
       const pills = singles.slice(0, room).map((x) => `<span class="pill ${x.e.cancelled ? 'light' : ''}" style="--ec:${hex(x.e.color)}${repStyle(x.e)}"><i>${esc(x.e.title)}</i></span>`).join('');
       const more = hidden > 0 ? `<span class="more-n">+${hidden}</span>` : '';
       html += `<button class="${cls}" data-day="${day}"><span class="n">${date.getDate()}</span>${lanesHere ? `<span class="lanes" style="height:${lanesHere * LANE - 2}px"></span>` : ''}${pills}${more}</button>`;
@@ -1052,7 +1052,7 @@ function renderTodos() {
   }
 
   if (todoView === 'goals') {
-    html += sec('늘 기억할 것', null, pins.map((t) => `<div class="pin"><span>${esc(t.title)}</span>${typeof t.id === 'number' ? `<button class="x" data-del-todo="${t.id}" data-title="${esc(t.title)}" aria-label="삭제">×</button>` : '<span class="chip">대기</span>'}</div>`).join(''));
+    html += sec('Remember', null, pins.map((t) => `<div class="pin"><span>${esc(t.title)}</span>${typeof t.id === 'number' ? `<button class="x" data-del-todo="${t.id}" data-title="${esc(t.title)}" aria-label="삭제">×</button>` : '<span class="chip">대기</span>'}</div>`).join(''));
     const goals = all.filter((t) => t.kind === 'goal');
     const card = (g) => {
       const st = all.filter((t) => t.parent_id === g.id).sort((a, b) => Number(a.done) - Number(b.done) || byDue(a, b));
@@ -1767,7 +1767,7 @@ function setTodoKind(k, parent = null) {
   $('#t-parent').hidden = !parent;
   if (parent) $('#t-parent').textContent = parent.title;
   const f = $('#f-todo');
-  f.title.placeholder = parent ? '단계' : { task: '할 일', goal: '목표', pin: '늘 기억할 것' }[k];
+  f.title.placeholder = parent ? '단계' : { task: '할 일', goal: '목표', pin: 'Remember' }[k];
   $('#t-group-field').hidden = k !== 'task' || !!parent;
   $('#t-due-row').hidden = k === 'pin';
   $('#t-time-field').hidden = k === 'goal';

@@ -296,7 +296,7 @@
     position: relative;
     height: 36px;
     margin-top: 14px;
-    border-radius: 12px;
+    border-radius: 3px;
     background: var(--surface-2);
     overflow: hidden;
   }
@@ -327,7 +327,7 @@
     width: 100%;
     padding: 10px 12px;
     border: none;
-    border-radius: 12px;
+    border-radius: 3px;
     background: transparent;
     text-align: left;
     cursor: pointer;
@@ -343,14 +343,14 @@
   }
   .bar {
     height: 8px;
-    border-radius: 8px;
+    border-radius: 3px;
     background: var(--surface-2);
     overflow: hidden;
   }
   .bar span {
     display: block;
     height: 100%;
-    border-radius: 8px;
+    border-radius: 3px;
   }
   .chev {
     color: var(--faint);
@@ -363,7 +363,7 @@
   .titles {
     margin: 0 12px 8px 34px;
     padding: 8px 12px;
-    border-radius: 12px;
+    border-radius: 3px;
     background: var(--surface-2);
   }
   .title-row {

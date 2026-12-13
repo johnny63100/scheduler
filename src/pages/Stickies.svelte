@@ -231,7 +231,7 @@
   .note {
     position: relative;
     min-height: 120px;
-    border-radius: 6px 6px 6px 18px;
+    border-radius: 2px 6px 6px 18px;
     padding: 14px 14px 30px;
     box-shadow: 0 1px 2px rgba(20, 22, 35, 0.08), 0 6px 16px rgba(20, 22, 35, 0.06);
     cursor: grab;
@@ -265,7 +265,7 @@
     border: 0;
     outline: none;
     background: rgba(255, 255, 255, 0.45);
-    border-radius: 6px;
+    border-radius: 2px;
     padding: 6px 8px;
     font: inherit;
     font-size: 15px;

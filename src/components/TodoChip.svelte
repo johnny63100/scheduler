@@ -37,7 +37,7 @@
     margin: 0 5px;
     padding: 0 7px;
     border: 1.5px solid color-mix(in srgb, var(--c) 55%, transparent);
-    border-radius: 6px;
+    border-radius: 2px;
     background: var(--surface);
     color: var(--text);
     font-size: 12px;

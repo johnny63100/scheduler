@@ -273,7 +273,7 @@
   .icon {
     width: 40px;
     height: 40px;
-    border-radius: 13px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
   }
@@ -307,14 +307,14 @@
     align-items: center;
     gap: 4px;
     padding: 3px;
-    border-radius: 12px;
+    border-radius: 3px;
     background: var(--surface-2);
   }
   .stepper button {
     width: 28px;
     height: 28px;
     border: none;
-    border-radius: 9px;
+    border-radius: 3px;
     background: var(--surface);
     font-size: 16px;
     font-weight: 600;
@@ -339,7 +339,7 @@
     gap: 10px;
     align-items: center;
     padding: 8px 10px;
-    border-radius: 12px;
+    border-radius: 3px;
     background: var(--surface-2);
   }
   @container main (max-width: 860px) {

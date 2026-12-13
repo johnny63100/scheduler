@@ -131,7 +131,7 @@
   .d-sticker.selected {
     outline: 2px dashed var(--primary);
     outline-offset: 4px;
-    border-radius: 4px;
+    border-radius: 2px;
   }
   .handle {
     position: absolute;

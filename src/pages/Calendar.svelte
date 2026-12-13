@@ -452,7 +452,7 @@
     height: 26px;
     padding: 0 10px;
     border: 1.5px solid color-mix(in srgb, var(--tc) 40%, transparent);
-    border-radius: 999px;
+    border-radius: 2px;
     background: transparent;
     color: var(--text);
     font-size: 12.5px;
@@ -507,7 +507,7 @@
     min-width: 58px;
     text-align: center;
     padding: 3px 8px;
-    border-radius: 999px;
+    border-radius: 2px;
     font-weight: 750;
     font-size: 12.5px;
   }

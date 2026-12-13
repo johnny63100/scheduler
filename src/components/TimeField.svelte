@@ -186,7 +186,7 @@
     height: 32px;
     flex: none;
     border: none;
-    border-radius: 9px;
+    border-radius: 3px;
     background: none;
     font-weight: 550;
     cursor: pointer;

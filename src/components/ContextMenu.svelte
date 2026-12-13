@@ -68,7 +68,7 @@
     min-width: 200px;
     padding: 6px;
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: 3px;
     background: var(--surface);
     box-shadow: var(--shadow-lg);
     transform-origin: top left;
@@ -81,7 +81,7 @@
     height: 34px;
     padding: 0 10px;
     border: none;
-    border-radius: 9px;
+    border-radius: 3px;
     background: none;
     font-size: 13.5px;
     font-weight: 550;

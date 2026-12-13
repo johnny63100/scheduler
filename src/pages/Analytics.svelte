@@ -198,14 +198,14 @@
   }
   .g-bar {
     height: 10px;
-    border-radius: 10px;
+    border-radius: 3px;
     background: var(--surface-2);
     overflow: hidden;
   }
   .g-bar span {
     display: block;
     height: 100%;
-    border-radius: 10px;
+    border-radius: 3px;
   }
   @container main (max-width: 560px) {
     .g-row {

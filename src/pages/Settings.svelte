@@ -43,7 +43,7 @@
 
   /** Preview colors per theme: main accent, soft tint, second accent. */
   const ACCENT_PREVIEW: Record<PresetAccent, [string, string, string]> = {
-    default: ['#6c63ff', '#eeedff', '#b084f6'],
+    default: ['#1e2232', '#e6e9f2', '#6a7085'],
     mono: ['#1c1c1f', '#ececef', '#8a8a93'],
     pink: ['#e2558f', '#fdebf2', '#ffa98a'],
     blue: ['#2f7cf6', '#e7f0fe', '#4cc9f0'],
@@ -694,7 +694,7 @@
   .icon {
     width: 40px;
     height: 40px;
-    border-radius: 13px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     flex: none;
@@ -738,7 +738,7 @@
     width: 44px;
     height: 44px;
     flex: none;
-    border-radius: 14px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     font-size: 20px;
@@ -789,7 +789,7 @@
   .preview {
     display: flex;
     height: 84px;
-    border-radius: 12px;
+    border-radius: 3px;
     overflow: hidden;
     border: 1px solid var(--border);
   }
@@ -806,14 +806,14 @@
   .pv-line {
     height: 7px;
     width: 70%;
-    border-radius: 4px;
+    border-radius: 2px;
   }
   .pv-line.short {
     width: 45%;
   }
   .pv-card {
     flex: 1;
-    border-radius: 7px;
+    border-radius: 3px;
   }
   .preview.light {
     background: #f4f5fa;
@@ -906,7 +906,7 @@
     width: 34px;
     height: 34px;
     flex: none;
-    border-radius: 11px;
+    border-radius: 3px;
   }
   .swatch-soft {
     position: absolute;
@@ -914,7 +914,7 @@
     bottom: -4px;
     width: 16px;
     height: 16px;
-    border-radius: 6px;
+    border-radius: 2px;
     border: 2px solid var(--surface);
   }
   .option.accent .name {
@@ -953,7 +953,7 @@
     height: 44px;
     padding: 0;
     border: 2px solid var(--surface);
-    border-radius: 12px;
+    border-radius: 3px;
     background: none;
     box-shadow: var(--shadow-sm);
     cursor: pointer;
@@ -963,7 +963,7 @@
   }
   .color-field input[type='color']::-webkit-color-swatch {
     border: none;
-    border-radius: 10px;
+    border-radius: 3px;
   }
   .s-title {
     font-weight: 650;
@@ -986,7 +986,7 @@
   }
   .chip-soft {
     padding: 3px 10px;
-    border-radius: 999px;
+    border-radius: 2px;
     background: var(--primary-soft);
     color: var(--primary);
     font-weight: 650;
@@ -996,7 +996,7 @@
     flex: 1;
     min-width: 60px;
     height: 8px;
-    border-radius: 8px;
+    border-radius: 3px;
     background: linear-gradient(90deg, var(--primary), var(--accent-2));
   }
   .custom-preview .ghost {
@@ -1110,7 +1110,7 @@
     position: relative;
     width: 56px;
     height: 36px;
-    border-radius: 6px;
+    border-radius: 2px;
     background: var(--surface-2);
     border: 1.5px solid var(--border);
     display: grid;
@@ -1175,7 +1175,7 @@
     width: 40px;
     height: 40px;
     flex: none;
-    border-radius: 13px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     color: var(--primary);

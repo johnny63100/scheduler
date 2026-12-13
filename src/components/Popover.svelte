@@ -70,7 +70,7 @@
     z-index: 300;
     padding: 12px;
     border: 1px solid var(--border);
-    border-radius: 18px;
+    border-radius: 3px;
     background: var(--surface);
     box-shadow: var(--shadow-lg);
     transform-origin: top left;

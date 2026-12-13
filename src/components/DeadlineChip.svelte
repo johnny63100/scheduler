@@ -40,7 +40,7 @@
     margin: 0 5px;
     padding: 0 7px;
     border: none;
-    border-radius: 6px;
+    border-radius: 2px;
     background: color-mix(in srgb, var(--c) 16%, var(--surface));
     color: var(--text);
     font-size: 12px;

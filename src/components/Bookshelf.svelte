@@ -180,7 +180,7 @@
     width: 100%;
     padding: 8px 10px;
     border: none;
-    border-radius: 12px;
+    border-radius: 3px;
     background: none;
     text-align: left;
     cursor: pointer;

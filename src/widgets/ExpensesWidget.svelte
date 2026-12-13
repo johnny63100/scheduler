@@ -61,14 +61,14 @@
   .bar {
     height: 6px;
     margin: 10px 0 4px;
-    border-radius: 6px;
+    border-radius: 2px;
     background: var(--surface-2);
     overflow: hidden;
   }
   .bar span {
     display: block;
     height: 100%;
-    border-radius: 6px;
+    border-radius: 2px;
     background: var(--success);
   }
   .bar.over span {
@@ -85,7 +85,7 @@
     align-items: center;
     gap: 4px;
     padding: 3px 8px;
-    border-radius: 999px;
+    border-radius: 2px;
     font-size: 11.5px;
     font-weight: 650;
     color: var(--c);

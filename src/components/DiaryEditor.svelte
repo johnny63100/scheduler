@@ -91,7 +91,7 @@
     gap: 2px;
     padding: 3px;
     margin-bottom: 8px;
-    border-radius: 10px;
+    border-radius: 3px;
     background: color-mix(in srgb, var(--paper-ink) 6%, transparent);
   }
   .tools button {
@@ -100,7 +100,7 @@
     width: 28px;
     height: 28px;
     border: none;
-    border-radius: 7px;
+    border-radius: 3px;
     background: none;
     color: color-mix(in srgb, var(--paper-ink) 70%, transparent);
     cursor: pointer;

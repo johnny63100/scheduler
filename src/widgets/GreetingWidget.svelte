@@ -89,7 +89,7 @@
   .time-icon {
     width: 38px;
     height: 38px;
-    border-radius: 12px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     color: var(--primary);
@@ -104,7 +104,7 @@
     margin-top: 10px;
     display: inline-block;
     padding: 4px 12px;
-    border-radius: 999px;
+    border-radius: 2px;
     background: var(--surface);
     font-size: 12.5px;
     font-weight: 600;

@@ -386,7 +386,7 @@
     height: 28px;
     padding: 0 11px;
     border: 1.5px solid color-mix(in srgb, var(--tc) 40%, transparent);
-    border-radius: 999px;
+    border-radius: 2px;
     background: transparent;
     color: var(--text);
     font-size: 12.5px;

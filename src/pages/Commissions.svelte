@@ -823,7 +823,7 @@
     height: 26px;
     display: grid;
     place-items: center;
-    border-radius: 8px;
+    border-radius: 3px;
     color: var(--c);
     background: color-mix(in srgb, var(--c) 16%, transparent);
   }
@@ -856,11 +856,12 @@
     gap: 4px;
     min-width: 0;
     padding: 11px 12px;
-    border: 1px solid var(--border);
+    border: 0;
+    border-top: 1px solid var(--text);
     border-left: 3px solid var(--c);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
     cursor: grab;
     transition: transform 0.12s, box-shadow 0.12s;
   }
@@ -880,7 +881,7 @@
     height: 96px;
     margin-bottom: 4px;
     object-fit: cover;
-    border-radius: 8px;
+    border-radius: 3px;
   }
   .cm-title {
     font-weight: 650;
@@ -1002,7 +1003,7 @@
     width: 100%;
     padding: 7px 8px;
     border: none;
-    border-radius: 10px;
+    border-radius: 3px;
     background: none;
     text-align: left;
     cursor: pointer;
@@ -1051,7 +1052,7 @@
     width: 30px;
     height: 30px;
     border: none;
-    border-radius: 8px;
+    border-radius: 3px;
     background: none;
     color: var(--muted);
     cursor: pointer;
@@ -1151,7 +1152,7 @@
     flex-wrap: wrap;
     gap: 6px 10px;
     padding: 10px 12px;
-    border-radius: 10px;
+    border-radius: 3px;
     background: var(--surface);
   }
   .net-amount {
@@ -1164,7 +1165,7 @@
     align-items: center;
     gap: 10px;
     padding: 4px 4px 4px 10px;
-    border-radius: 10px;
+    border-radius: 3px;
     background: var(--surface);
   }
   .pay-add {

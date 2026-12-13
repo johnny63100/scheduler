@@ -129,7 +129,7 @@
   .badge {
     width: 40px;
     height: 40px;
-    border-radius: 13px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     flex: none;
@@ -150,7 +150,7 @@
     gap: 10px;
     margin-top: 16px;
     padding: 12px 14px;
-    border-radius: 12px;
+    border-radius: 3px;
     background: var(--surface-2);
   }
   .pin {

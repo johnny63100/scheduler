@@ -74,7 +74,7 @@
     padding: 9px 10px;
     margin-bottom: 6px;
     border: none;
-    border-radius: 12px;
+    border-radius: 3px;
     text-align: left;
     cursor: pointer;
   }
@@ -93,7 +93,7 @@
     gap: 6px;
     padding: 7px 10px;
     margin-bottom: 6px;
-    border-radius: 12px;
+    border-radius: 3px;
     border: 1.5px dashed color-mix(in srgb, var(--c) 60%, transparent);
     color: var(--c);
     font-weight: 650;

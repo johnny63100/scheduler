@@ -176,7 +176,7 @@
   }
   .pad button {
     height: 60px;
-    border-radius: 18px;
+    border-radius: 3px;
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);

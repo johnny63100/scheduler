@@ -611,7 +611,7 @@
     position: relative;
     display: flex;
     height: 16px;
-    border-radius: 16px;
+    border-radius: 3px;
     background: var(--surface-2);
     overflow: hidden;
   }
@@ -731,7 +731,7 @@
     max-width: 64px;
     height: 6px;
     margin: 3px 0;
-    border-radius: 6px;
+    border-radius: 2px;
     background: var(--surface-2);
     overflow: hidden;
   }
@@ -873,7 +873,7 @@
     height: 26px;
     display: grid;
     place-items: center;
-    border-radius: 8px;
+    border-radius: 3px;
     color: var(--c);
     background: color-mix(in srgb, var(--c) 14%, transparent);
   }
@@ -887,7 +887,7 @@
     gap: 10px;
     min-width: 0;
     padding: 8px 6px;
-    border-radius: 12px;
+    border-radius: 3px;
     cursor: pointer;
   }
   .item:hover {
@@ -943,7 +943,7 @@
     min-width: 0;
     padding: 8px 4px;
     border: 1.5px solid var(--border);
-    border-radius: 14px;
+    border-radius: 3px;
     background: var(--surface);
     font-size: 12px;
     font-weight: 600;
@@ -966,7 +966,7 @@
     flex: none;
     display: grid;
     place-items: center;
-    border-radius: 10px;
+    border-radius: 3px;
     color: var(--c);
     background: color-mix(in srgb, var(--c) 14%, transparent);
   }

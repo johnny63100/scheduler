@@ -219,7 +219,7 @@
     Array.from({ length: 12 }, (_, m) => {
       const first = `${year}-${String(m + 1).padStart(2, '0')}-01`;
       const days = new Date(Number(year), m + 1, 0).getDate();
-      return { first, lead: new Date(Number(year), m, 1).getDay(), days: range(first, days) };
+      return { first, lead: (new Date(Number(year), m, 1).getDay() + 6) % 7, days: range(first, days) };
     }),
   );
 
@@ -511,7 +511,7 @@
     place-items: center;
     padding: 4px;
     border: 1.5px dashed var(--border);
-    border-radius: 12px;
+    border-radius: 3px;
     background: var(--surface-2);
     color: var(--muted);
     cursor: pointer;
@@ -550,7 +550,7 @@
     width: min(1120px, 100%);
     height: clamp(520px, calc(100vh - 290px), 780px);
     padding: 10px;
-    border-radius: 18px;
+    border-radius: 3px;
     background: color-mix(in srgb, var(--primary) 55%, #5b4636);
     box-shadow: var(--shadow-lg);
   }
@@ -568,7 +568,7 @@
     transition: opacity 0.25s ease;
   }
   .leaf.left {
-    border-radius: 10px 2px 2px 10px;
+    border-radius: 3px 2px 2px 10px;
     box-shadow: inset -18px 0 24px -18px rgba(0, 0, 0, 0.22);
   }
   .leaf.right {
@@ -660,7 +660,7 @@
     inset: 0;
     backface-visibility: hidden;
     background: var(--paper-bg);
-    border-radius: 4px;
+    border-radius: 2px;
   }
   .sheet.next .front {
     background: linear-gradient(to right, rgba(0, 0, 0, 0.12), transparent 30%), var(--paper-bg);
@@ -826,7 +826,7 @@
     justify-content: center;
     gap: 8px;
     border: 1.5px dashed color-mix(in srgb, var(--paper-ink) 22%, transparent);
-    border-radius: 12px;
+    border-radius: 3px;
     background: none;
     color: color-mix(in srgb, var(--paper-ink) 45%, transparent);
     font-weight: 600;
@@ -918,7 +918,7 @@
     width: 100%;
     height: 90px;
     object-fit: cover;
-    border-radius: 8px;
+    border-radius: 3px;
   }
   .dc-line {
     font-weight: 700;
@@ -951,7 +951,7 @@
   .mood-bar {
     display: flex;
     height: 12px;
-    border-radius: 12px;
+    border-radius: 3px;
     overflow: hidden;
   }
   .legend {
@@ -999,7 +999,7 @@
     min-width: 0;
     padding: 0;
     border: none;
-    border-radius: 7px;
+    border-radius: 3px;
     background: var(--surface-2);
     color: var(--faint);
     font-size: 10.5px;

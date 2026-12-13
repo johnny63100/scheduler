@@ -517,14 +517,14 @@
     right: 18px;
     bottom: 12px;
     height: 5px;
-    border-radius: 5px;
+    border-radius: 2px;
     background: var(--surface-2);
     overflow: hidden;
   }
   .budget-bar span {
     display: block;
     height: 100%;
-    border-radius: 5px;
+    border-radius: 2px;
     background: var(--success);
   }
   .budget-bar.over span {
@@ -616,7 +616,7 @@
     min-width: 0;
     padding: 10px 6px;
     border: 1.5px solid var(--border);
-    border-radius: 14px;
+    border-radius: 3px;
     background: var(--surface);
     font-size: 12px;
     font-weight: 600;
@@ -637,7 +637,7 @@
     width: 36px;
     height: 36px;
     flex: none;
-    border-radius: 12px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     color: var(--c);
@@ -646,7 +646,7 @@
   .small-icon {
     width: 28px;
     height: 28px;
-    border-radius: 9px;
+    border-radius: 3px;
   }
   .date {
     flex: 0 0 210px;
@@ -682,14 +682,14 @@
   }
   .cat-bar {
     height: 8px;
-    border-radius: 8px;
+    border-radius: 3px;
     background: var(--surface-2);
     overflow: hidden;
   }
   .cat-bar span {
     display: block;
     height: 100%;
-    border-radius: 8px;
+    border-radius: 3px;
     background: var(--c);
   }
   .cat-amount {
@@ -714,7 +714,7 @@
     width: 100%;
     padding: 8px 6px;
     border: none;
-    border-radius: 12px;
+    border-radius: 3px;
     background: none;
     text-align: left;
     cursor: pointer;

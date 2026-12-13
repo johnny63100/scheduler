@@ -192,7 +192,7 @@
     flex: none;
     padding-right: 10px;
     border: none;
-    border-radius: 10px;
+    border-radius: 3px;
     background: none;
     color: var(--text);
     font-size: 13.5px;

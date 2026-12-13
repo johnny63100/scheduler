@@ -478,7 +478,7 @@
     height: 28px;
     padding: 0 10px;
     border: 1.5px solid var(--border);
-    border-radius: 999px;
+    border-radius: 2px;
     background: var(--surface);
     color: var(--muted);
     font-size: 12.5px;
@@ -650,10 +650,11 @@
     display: flex;
     min-height: 0;
     min-width: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    border: 0;
+    border-top: 1px solid var(--text);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
     overflow: hidden;
   }
   .box:focus-within {

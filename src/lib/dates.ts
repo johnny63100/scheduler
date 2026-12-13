@@ -30,8 +30,8 @@ export function addMonths(s: DateStr, n: number): DateStr {
   return ymd(d);
 }
 
-/** Sunday starting the week that contains `s`. */
-export const weekStart = (s: DateStr): DateStr => addDays(s, -parseYmd(s).getDay());
+/** Monday starting the week that contains `s`. */
+export const weekStart = (s: DateStr): DateStr => addDays(s, -((parseYmd(s).getDay() + 6) % 7));
 export const monthStart = (s: DateStr): DateStr => s.slice(0, 8) + '01';
 export const range = (from: DateStr, count: number): DateStr[] =>
   Array.from({ length: count }, (_, i) => addDays(from, i));
@@ -57,10 +57,10 @@ export function fmtTs(ts: number, opts: Intl.DateTimeFormatOptions = { hour: '2-
   return new Intl.DateTimeFormat(intlLocale(), opts).format(new Date(ts * 1000));
 }
 
-/** Weekday names starting on Sunday, e.g. ["Sun", …] or ["일", …]. */
+/** Weekday names starting on Monday, e.g. ["Sun", …] or ["일", …]. */
 export function weekdayNames(style: 'narrow' | 'short' = 'short'): string[] {
   const fmt = new Intl.DateTimeFormat(intlLocale(), { weekday: style });
-  return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2026, 0, 4 + i))); // Jan 4 2026 is a Sunday
+  return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2026, 0, 5 + i))); // Jan 5 2026 is a Monday
 }
 
 export const dateOf = (dt: DateTime): DateStr => dt.slice(0, 10);

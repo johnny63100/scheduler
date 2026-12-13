@@ -73,13 +73,13 @@
   }
   .bar {
     height: 6px;
-    border-radius: 6px;
+    border-radius: 2px;
     background: var(--surface-2);
     overflow: hidden;
   }
   .bar span {
     display: block;
     height: 100%;
-    border-radius: 6px;
+    border-radius: 2px;
   }
 </style>

@@ -342,7 +342,7 @@
     height: 40px;
     padding: 0 12px;
     border: none;
-    border-radius: 12px;
+    border-radius: 3px;
     background: transparent;
     color: var(--muted);
     font-weight: 600;
@@ -400,14 +400,14 @@
   }
   .progress {
     height: 8px;
-    border-radius: 8px;
+    border-radius: 3px;
     background: var(--surface-3);
     overflow: hidden;
     margin-bottom: 18px;
   }
   .progress div {
     height: 100%;
-    border-radius: 8px;
+    border-radius: 3px;
     background: linear-gradient(90deg, var(--primary), var(--accent-2));
     transition: width 0.4s ease;
   }

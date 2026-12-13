@@ -271,7 +271,7 @@
     place-items: center;
     width: 56px;
     height: 56px;
-    border-radius: 14px;
+    border-radius: 3px;
     cursor: pointer;
   }
   .add {
@@ -341,7 +341,7 @@
   .sticker.at-back {
     outline: 1.5px dashed color-mix(in srgb, var(--text) 35%, transparent);
     outline-offset: 2px;
-    border-radius: 4px;
+    border-radius: 2px;
   }
   .layer-toggle {
     top: 50%;

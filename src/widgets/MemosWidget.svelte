@@ -49,7 +49,7 @@
     width: 100%;
     padding: 8px 6px;
     border: none;
-    border-radius: 10px;
+    border-radius: 3px;
     background: none;
     text-align: left;
     cursor: pointer;

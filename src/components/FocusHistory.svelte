@@ -69,7 +69,7 @@
     }
     const names = weekdayNames('narrow');
     return days.map((day) => ({
-      label: scope === 'week' ? names[new Date(dayStartTs(day) * 1000).getDay()] : String(Number(day.slice(8))),
+      label: scope === 'week' ? names[(new Date(dayStartTs(day) * 1000).getDay() + 6) % 7] : String(Number(day.slice(8))),
       value: Math.round(secsOn(day) / 60),
     }));
   });
@@ -235,14 +235,14 @@
   }
   .bar {
     height: 8px;
-    border-radius: 8px;
+    border-radius: 3px;
     background: var(--surface-2);
     overflow: hidden;
   }
   .bar span {
     display: block;
     height: 100%;
-    border-radius: 8px;
+    border-radius: 3px;
     background: var(--focus);
   }
   .session {
@@ -251,7 +251,7 @@
     gap: 8px;
     padding: 7px 10px;
     margin-bottom: 6px;
-    border-radius: 12px;
+    border-radius: 3px;
     background: var(--surface-2);
     color: var(--focus);
     font-size: 13px;

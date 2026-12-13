@@ -232,7 +232,7 @@
     align-items: center;
     gap: 12px;
     padding: 8px 10px;
-    border-radius: 12px;
+    border-radius: 3px;
   }
   .routine:hover {
     background: var(--surface-2);

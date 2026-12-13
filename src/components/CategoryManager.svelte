@@ -171,7 +171,7 @@
     height: 34px;
     flex: none;
     border: 0;
-    border-radius: 10px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     color: var(--c);
@@ -204,7 +204,7 @@
   .pick {
     height: 32px;
     border: 1px solid transparent;
-    border-radius: 9px;
+    border-radius: 3px;
     background: var(--surface-2);
     color: var(--muted);
     display: grid;

@@ -231,23 +231,23 @@
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     grid-auto-rows: 184px;
     grid-auto-flow: row dense;
-    gap: 16px;
+    gap: 26px 22px;
   }
   .tile {
     position: relative;
     min-width: 0;
-    padding: 18px;
-    border: 1px solid var(--border);
-    border-radius: 24px;
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    padding: 14px 2px 4px;
+    border: 0;
+    border-top: 1px solid var(--text);
+    border-radius: 0;
+    background: transparent;
     overflow: hidden;
     container-type: inline-size;
     container-name: tile;
     transition: box-shadow 0.15s, transform 0.15s, opacity 0.15s;
   }
   .tile:hover {
-    box-shadow: var(--shadow);
+    box-shadow: none;
   }
   .tile.wide {
     grid-column: span 2;
@@ -275,7 +275,7 @@
   .home-header {
     position: relative;
     margin-bottom: 20px;
-    border-radius: 24px;
+    border-radius: 3px;
     overflow: hidden;
     box-shadow: var(--shadow-sm);
     background: var(--surface-2);
@@ -289,7 +289,7 @@
     gap: 6px;
     padding: 6px 12px;
     border: none;
-    border-radius: 999px;
+    border-radius: 2px;
     background: color-mix(in srgb, var(--surface) 88%, transparent);
     color: var(--text);
     font-weight: 600;
@@ -358,7 +358,7 @@
     height: 32px;
     padding: 0 10px;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 3px;
     background: var(--surface);
     color: var(--muted);
     font-size: 12.5px;
@@ -428,7 +428,7 @@
     width: 44px;
     height: 44px;
     flex: none;
-    border-radius: 14px;
+    border-radius: 3px;
     display: grid;
     place-items: center;
     color: var(--primary);

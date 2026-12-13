@@ -378,10 +378,11 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--text);
+    border-radius: 0;
+    box-shadow: none;
     overflow: hidden;
   }
   .head,
@@ -408,7 +409,7 @@
     background: none;
     cursor: pointer;
     padding: 4px;
-    border-radius: 12px;
+    border-radius: 3px;
   }
   .dayhead:disabled {
     cursor: default;
@@ -455,7 +456,7 @@
     height: 21px;
     padding: 0 8px;
     border: none;
-    border-radius: 7px;
+    border-radius: 3px;
     font-size: 12px;
     font-weight: 550;
     cursor: pointer;
@@ -515,7 +516,7 @@
     border: 0;
     background: none;
     padding: 1px 4px;
-    border-radius: 6px;
+    border-radius: 2px;
     font: inherit;
     font-size: 11px;
     color: var(--muted);
@@ -561,7 +562,7 @@
     gap: 1px;
     padding: 5px 8px;
     border: none;
-    border-radius: 10px;
+    border-radius: 3px;
     /* Keeps side-by-side overlapping events visually apart. */
     box-shadow: 0 0 0 1.5px var(--surface);
     text-align: left;
@@ -628,7 +629,7 @@
     position: absolute;
     left: 3px;
     right: 3px;
-    border-radius: 10px;
+    border-radius: 3px;
     background: color-mix(in srgb, var(--primary) 22%, transparent);
     border: 1.5px dashed var(--primary);
     pointer-events: none;

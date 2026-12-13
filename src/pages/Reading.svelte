@@ -525,7 +525,7 @@
   }
   .bar {
     height: 8px;
-    border-radius: 999px;
+    border-radius: 2px;
     background: var(--surface-3);
     overflow: hidden;
   }

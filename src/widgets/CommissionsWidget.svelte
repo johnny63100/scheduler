@@ -67,7 +67,7 @@
     min-width: 0;
     padding: 6px 4px;
     border: none;
-    border-radius: 8px;
+    border-radius: 3px;
     background: none;
     font-size: 13px;
     font-weight: 600;

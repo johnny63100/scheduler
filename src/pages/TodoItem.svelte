@@ -144,7 +144,7 @@
     gap: 10px;
     min-height: 46px;
     padding: 6px 8px 6px calc(8px + var(--depth) * 30px);
-    border-radius: 14px;
+    border-radius: 3px;
     transition: background 0.12s;
   }
   .row-main:hover {
@@ -162,7 +162,7 @@
     border: none;
     background: none;
     color: var(--faint);
-    border-radius: 6px;
+    border-radius: 2px;
     cursor: pointer;
     transition: transform 0.15s;
   }

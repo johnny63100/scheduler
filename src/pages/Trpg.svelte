@@ -584,7 +584,7 @@
     width: 30px;
     height: 30px;
     border: none;
-    border-radius: 8px;
+    border-radius: 3px;
     background: none;
     color: var(--muted);
     cursor: pointer;
@@ -673,13 +673,13 @@
     height: 30px;
     display: grid;
     place-items: center;
-    border-radius: 10px;
+    border-radius: 3px;
     color: var(--ink, color-mix(in srgb, var(--c) 42%, var(--text)));
     background: color-mix(in srgb, var(--c) 14%, transparent);
   }
   .count {
     padding: 1px 8px;
-    border-radius: 999px;
+    border-radius: 2px;
     font-size: 12px;
     font-weight: 700;
     color: var(--ink, color-mix(in srgb, var(--c) 42%, var(--text)));
@@ -710,7 +710,7 @@
     display: flex;
     align-items: center;
     gap: 2px;
-    border-radius: 12px;
+    border-radius: 3px;
   }
   .entry:hover {
     background: var(--surface-2);
@@ -742,7 +742,7 @@
   .role {
     flex: none;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: 2px;
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.04em;
@@ -780,7 +780,7 @@
     height: 28px;
     padding: 0 11px;
     border: 1.5px solid var(--border);
-    border-radius: 999px;
+    border-radius: 2px;
     background: transparent;
     color: var(--muted);
     font-size: 12.5px;
@@ -809,7 +809,7 @@
     min-width: 15px;
     height: 15px;
     padding: 0 4px;
-    border-radius: 999px;
+    border-radius: 2px;
     font-size: 10px;
     font-weight: 800;
     line-height: 15px;

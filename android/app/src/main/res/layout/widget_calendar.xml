@@ -72,13 +72,13 @@
         android:orientation="horizontal"
         android:paddingBottom="4dp">
 
-        <TextView style="@style/Dow" android:text="일" android:textColor="@color/w_red" />
         <TextView style="@style/Dow" android:text="월" />
         <TextView style="@style/Dow" android:text="화" />
         <TextView style="@style/Dow" android:text="수" />
         <TextView style="@style/Dow" android:text="목" />
         <TextView style="@style/Dow" android:text="금" />
         <TextView style="@style/Dow" android:text="토" android:textColor="@color/w_blue" />
+        <TextView style="@style/Dow" android:text="일" android:textColor="@color/w_red" />
     </LinearLayout>
 
     <LinearLayout

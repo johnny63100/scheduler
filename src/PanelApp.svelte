@@ -137,7 +137,7 @@
     place-items: center;
     width: 24px;
     height: 24px;
-    border-radius: 8px;
+    border-radius: 3px;
     background: linear-gradient(140deg, var(--primary), var(--accent-2));
     color: #fff;
   }
@@ -162,10 +162,11 @@
   .tile {
     flex: none;
     padding: 14px;
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    border: 0;
+    border-top: 1px solid var(--text);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
     overflow: hidden;
     container-type: inline-size;
     container-name: tile;
@@ -181,7 +182,7 @@
     margin-left: 12px;
     padding: 4px 10px;
     border: none;
-    border-radius: 8px;
+    border-radius: 3px;
     background: color-mix(in srgb, var(--bg) 22%, transparent);
     color: inherit;
     font-weight: 700;
