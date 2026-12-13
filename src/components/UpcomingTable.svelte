@@ -213,7 +213,7 @@
   }
   .tag {
     padding: 1px 7px;
-    border-radius: var(--radius-pill);
+    border-radius: 999px;
     font-size: 11px;
     font-weight: 650;
     color: var(--ink, color-mix(in srgb, var(--c) 42%, var(--text)));

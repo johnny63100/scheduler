@@ -212,7 +212,7 @@
             <span class="ag-title truncate">{e.title}</span>
             <span class="sub small">{isAllDayLane(e) ? t('common.allDay') : `${timeOf(e.start)} – ${timeOf(e.end)}`}</span>
             {#if e.location}<span class="sub small row truncate"><MapPin size={12} /> {e.location}</span>{/if}
-            {#if tagsOf(e).length}<span class="sub small truncate">{tagsOf(e).map((tag) => '#' + tag.name).join(' ')}</span>{/if}
+            {#if tagsOf(e).length}<span class="a-tags">{#each tagsOf(e) as tag (tag.id)}<span class="a-tag" style:--tc={hex(tag.color)}>{tag.name}</span>{/each}</span>{/if}
           </span>
         </button>
       {:else}
@@ -452,7 +452,7 @@
     height: 26px;
     padding: 0 10px;
     border: 1.5px solid color-mix(in srgb, var(--tc) 40%, transparent);
-    border-radius: 2px;
+    border-radius: 999px;
     background: transparent;
     color: var(--text);
     font-size: 12.5px;
@@ -475,6 +475,22 @@
   }
   .tag-chip.on .tag-dot {
     background: #fff;
+  }
+  .a-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .a-tag {
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent);
+    background: color-mix(in srgb, var(--surface) 60%, transparent);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
   }
   .tag-empty {
     margin-bottom: 8px;

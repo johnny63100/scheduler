@@ -147,7 +147,7 @@
   }
   .tag {
     padding: 1px 8px;
-    border-radius: 2px;
+    border-radius: 999px;
     font-size: 11.5px;
     font-weight: 600;
     color: color-mix(in srgb, var(--tc) 42%, var(--text));

@@ -173,7 +173,7 @@
     align-items: center;
     gap: 6px;
     padding: 4px 12px;
-    border-radius: 2px;
+    border-radius: 999px;
     background: var(--tc);
     color: #fff;
     font-weight: 650;
