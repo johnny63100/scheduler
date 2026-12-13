@@ -161,6 +161,7 @@ fn main() {
             commands::delete_diary_entry,
             commands::meals_between,
             commands::save_meal,
+            commands::food_book,
             commands::delete_meal,
             commands::workouts_between,
             commands::save_workout,

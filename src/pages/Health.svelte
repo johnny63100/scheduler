@@ -22,6 +22,8 @@
   let weekMeals = $state<Meal[]>([]);
   let weekWorkouts = $state<Workout[]>([]);
   let history = $state<Meal[]>([]);
+  /** The app's own food book: every food logged so far with its latest calories. */
+  let foodBook = $state<[string, number][]>([]);
 
   let editingMeal = $state<Meal | null>(null);
   let editingWorkout = $state<Workout | null>(null);
@@ -56,8 +58,8 @@
     if (!name.trim()) return null;
     const fav = healthLists.favorites.find((f) => sameFood(f.name, name));
     if (fav) return fav.kcal;
-    for (let i = history.length - 1; i >= 0; i--) if (sameFood(history[i].name, name)) return history[i].kcal;
-    return null;
+    const known = foodBook.find(([n]) => sameFood(n, name));
+    return known ? known[1] : null;
   };
   $effect(() => {
     const k = knownKcal(foodName);
@@ -124,6 +126,7 @@
   $effect(() => {
     data.version;
     load(api.mealsBetween(addDays(today(), -60), addDays(today(), 7)), []).then((m) => (history = m));
+    load(api.foodBook(), []).then((b) => (foodBook = b));
   });
 
   // Food for a future day is something you are going to eat.
@@ -401,8 +404,13 @@
             placeholder={foodEaten ? t('hl.foodPlaceholder') : t('hl.foodPlaceholderPlan')}
             aria-label={t('hl.foodName')}
             bind:value={foodName}
+            list="food-book"
+            autocomplete="off"
             onkeydown={(e) => e.key === 'Enter' && addFood()}
           />
+          <datalist id="food-book">
+            {#each foodBook as [n, k] (n)}<option value={n}>{fmtNum(k)} kcal</option>{/each}
+          </datalist>
           <div class="kcal-field">
             {@render unitInput(foodKcal, (v) => { foodKcal = v; kcalTouched = v !== ''; }, 'kcal', { label: t('hl.kcal'), max: MAX_KCAL, onenter: addFood })}
           </div>

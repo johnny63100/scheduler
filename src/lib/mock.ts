@@ -322,6 +322,7 @@ export function installMock() {
         const mark = (id: number) => { const x = todos.find((y) => y.id === id)!; x.done = a.done; x.completed_at = a.done ? now : null; if (a.done) todos.filter((c) => c.parent_id === id).forEach((c) => mark(c.id)); };
         mark(a.id); return null;
       }
+      case 'food_book': return [['Greek yogurt & granola', 320], ['김밥', 450], ['된장찌개 & 밥', 620], ['아메리카노', 10]];
       case 'set_todo_kind': { const x = todos.find((y) => y.id === a.id)!; x.kind = a.kind; return null; }
       case 'reorder_todo_groups': { const order = a.ids as number[]; groups.sort((x, y) => (order.indexOf(x.id) + 1 || 1e9) - (order.indexOf(y.id) + 1 || 1e9)); return null; }
       case 'delete_todo': { const drop = (id: number) => { todos.filter((c) => c.parent_id === id).forEach((c) => drop(c.id)); todos.splice(todos.findIndex((x) => x.id === id), 1); }; drop(a.id); return null; }

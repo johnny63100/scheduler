@@ -467,7 +467,8 @@
     <button class="btn" type="submit" id="t-submit">할 일 추가</button>
   </form>
   <form id="f-meal" hidden>
-    <div class="field"><input class="input title" name="name" placeholder="먹은 음식" required autocomplete="off" /></div>
+    <div class="field"><input class="input title" name="name" placeholder="먹은 음식" required autocomplete="off" list="food-book" /></div>
+    <datalist id="food-book"></datalist>
     <div class="favs" id="m-favs"></div>
     <div class="row2">
       <div class="field"><label>칼로리 (kcal)</label><input class="input" type="number" name="kcal" inputmode="numeric" min="0" max="20000" placeholder="0" /></div>
@@ -1636,10 +1637,13 @@ function knownMealKcal(name) {
   if (!name.trim()) return null;
   const fav = (snapshot?.health?.favorites ?? []).find((f) => sameName(f.name, name));
   if (fav) return fav.kcal;
+  const known = (snapshot?.health?.foods ?? []).find(([n]) => sameName(n, name));
+  if (known) return known[1];
   const past = [...(snapshot?.health?.meals ?? [])].reverse().find((m) => sameName(m.name, name));
   return past ? past.kcal : null;
 }
 function drawFavs() {
+  $('#food-book').innerHTML = (snapshot?.health?.foods ?? []).map(([n, k]) => `<option value="${esc(n)}">${fmt(k)} kcal</option>`).join('');
   const favs = snapshot?.health?.favorites ?? [];
   $('#m-favs').innerHTML = favs.length ? `<span>자주 먹는 메뉴</span>` + favs.map((f, i) => `<button type="button" data-fav="${i}">${esc(f.name)} <small>${fmt(f.kcal)}</small></button>`).join('') : '';
   const rts = snapshot?.health?.routines ?? [];

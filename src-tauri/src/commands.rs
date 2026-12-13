@@ -729,6 +729,11 @@ pub fn meals_between(state: State<AppState>, from: NaiveDate, to: NaiveDate) -> 
 }
 
 #[tauri::command]
+pub fn food_book(state: State<AppState>) -> CmdResult<Vec<(String, i64)>> {
+    with_db(&state, |db| db.food_book())
+}
+
+#[tauri::command]
 pub fn save_meal(state: State<AppState>, meal: Meal) -> CmdResult<i64> {
     let name = meal.name.trim();
     if name.is_empty() {

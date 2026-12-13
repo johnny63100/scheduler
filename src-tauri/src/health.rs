@@ -58,6 +58,17 @@ fn workout_from_row(r: &Row) -> DbResult<Workout> {
 
 impl Db {
     /// Meals dated within `from..=to`, oldest first and in the order they were added.
+    /// Every food ever logged, once each (case-insensitive), with its latest calories:
+    /// the app's own food book for filling in calories. Most logged first.
+    pub fn food_book(&self) -> DbResult<Vec<(String, i64)>> {
+        let mut st = self.conn.prepare(
+            "SELECT m.name, m.kcal FROM meals m
+             JOIN (SELECT lower(trim(name)) AS k, MAX(id) AS last, COUNT(*) AS n FROM meals GROUP BY k) g ON m.id = g.last
+             ORDER BY g.n DESC, m.name",
+        )?;
+        st.query_map([], |r| Ok((r.get::<_, String>(0)?.trim().to_string(), r.get(1)?)))?.collect()
+    }
+
     pub fn meals_between(&self, from: NaiveDate, to: NaiveDate) -> DbResult<Vec<Meal>> {
         let mut st =
             self.conn.prepare(&format!("SELECT {MEAL_COLS} FROM meals WHERE date >= ?1 AND date <= ?2 ORDER BY date, id"))?;
@@ -156,6 +167,17 @@ mod tests {
         let removed = db.delete_meal(salad).unwrap().unwrap();
         assert_eq!(removed.name, "salad");
         assert_eq!(db.meals_between(d("2026-10-08"), d("2026-10-10")).unwrap().len(), 3);
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn food_book_keeps_each_food_once_with_its_latest_calories() {
+        let (db, path) = temp_db();
+        let meal = |name: &str, kcal| Meal { id: 0, date: d("2026-10-09"), slot: "lunch".into(), name: name.into(), kcal, eaten: true };
+        db.save_meal(&meal("김밥", 400)).unwrap();
+        db.save_meal(&meal("라면", 500)).unwrap();
+        db.save_meal(&meal("김밥 ", 450)).unwrap();
+        assert_eq!(db.food_book().unwrap(), vec![("김밥".to_string(), 450), ("라면".to_string(), 500)]);
         let _ = std::fs::remove_file(path);
     }
 

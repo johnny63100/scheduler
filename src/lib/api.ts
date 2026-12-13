@@ -442,6 +442,8 @@ export const api = {
   deleteRoutine: (id: number) => invoke<void>('delete_routine', { id }),
   addTodo: (groupId: number | null, parentId: number | null, title: string, due: DateStr | null = null, dueTime: string | null = null) =>
     invoke<number>('add_todo', { groupId, parentId, title, due, dueTime }),
+  /** Every food logged so far with its latest calories, most logged first. */
+  foodBook: () => invoke<[string, number][]>('food_book'),
   updateTodo: (todo: Todo) => invoke<void>('update_todo', { todo }),
   setTodoDone: (id: number, done: boolean) => invoke<void>('set_todo_done', { id, done }),
   deleteTodo: (id: number) => invoke<void>('delete_todo', { id }),
