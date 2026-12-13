@@ -60,7 +60,6 @@ class CalendarWidget : AppWidgetProvider() {
         private const val ACTION_NEXT = "com.johnny.holmes.CAL_NEXT"
         private const val ACTION_TODAY = "com.johnny.holmes.CAL_TODAY"
 
-        private const val ON_CHIP = 0xFF1E2232.toInt()
 
         /** Korean public holidays (same list as the phone page). */
         private val HOLIDAYS = setOf("2025-01-01", "2025-01-27", "2025-01-28", "2025-01-29", "2025-01-30", "2025-03-01", "2025-03-03", "2025-05-05", "2025-05-06", "2025-06-03", "2025-06-06", "2025-08-15", "2025-10-03", "2025-10-05", "2025-10-06", "2025-10-07", "2025-10-08", "2025-10-09", "2025-12-25", "2026-01-01", "2026-02-16", "2026-02-17", "2026-02-18", "2026-03-01", "2026-03-02", "2026-05-01", "2026-05-05", "2026-05-24", "2026-05-25", "2026-06-03", "2026-06-06", "2026-07-17", "2026-08-15", "2026-08-17", "2026-09-24", "2026-09-25", "2026-09-26", "2026-10-03", "2026-10-05", "2026-10-09", "2026-12-25", "2027-01-01", "2027-02-06", "2027-02-07", "2027-02-08", "2027-02-09", "2027-03-01", "2027-05-01", "2027-05-03", "2027-05-05", "2027-05-13", "2027-06-06", "2027-07-17", "2027-07-19", "2027-08-15", "2027-08-16", "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-03", "2027-10-04", "2027-10-09", "2027-10-11", "2027-12-25", "2027-12-27")
@@ -200,7 +199,7 @@ class CalendarWidget : AppWidgetProvider() {
                         val starts = day == e.first || dow == 0
                         val ends = day == e.last || dow == 6
                         c.setTextViewText(chip, if (starts) e.title else "")
-                        c.setTextColor(chip, if (inMonth) ON_CHIP else 0x991E2232.toInt())
+                        c.textColorRes(ctx, chip, if (inMonth) R.color.w_text else R.color.w_muted)
                         val shape = when {
                             starts && ends -> R.drawable.chip_single
                             starts -> R.drawable.chip_start
@@ -213,7 +212,8 @@ class CalendarWidget : AppWidgetProvider() {
                             c.setInt(chip, "setBackgroundResource", shape)
                             c.setColorStateList(chip, "setBackgroundTintList", ColorStateList.valueOf(color))
                         } else {
-                            c.setInt(chip, "setBackgroundColor", color)
+                            // Older Android: a faint wash of the colour.
+                            c.setInt(chip, "setBackgroundColor", (color and 0x00FFFFFF) or 0x40000000)
                         }
                         c.setViewVisibility(chip, View.VISIBLE)
                     }

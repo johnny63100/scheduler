@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Event bar piece (end). Tinted with the event colour on Android 12+. -->
+<!-- Event bar piece (end) as an index tab: a faint wash.
+     Tinted with the event colour on Android 12+ (the tint keeps each layer's alpha). -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetLeft="0dp" android:insetRight="1.5dp">
-    <shape android:shape="rectangle">
-        <solid android:color="#FFFFFFFF" />
-        <corners android:topLeftRadius="0dp" android:bottomLeftRadius="0dp" android:topRightRadius="4dp" android:bottomRightRadius="4dp" />
-    </shape>
+    <layer-list>
+    <item>
+        <shape android:shape="rectangle"><solid android:color="#40FFFFFF" /></shape>
+    </item>
+    </layer-list>
 </inset>
