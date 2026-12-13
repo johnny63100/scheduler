@@ -1,6 +1,7 @@
 <script lang="ts">
   import Select from '../components/Select.svelte';
-  import { FolderPlus, Inbox, Layers, PartyPopper, Pencil, Plus, Repeat, Sparkles, Sun } from '@lucide/svelte';
+  import { CalendarRange, FolderPlus, Inbox, Layers, PartyPopper, Pencil, Plus, Repeat, Sparkles, Sun, Target } from '@lucide/svelte';
+  import GoalsPanel from '../components/GoalsPanel.svelte';
   import RoutineManager from '../components/RoutineManager.svelte';
   import TodoItem from './TodoItem.svelte';
   import Modal from '../components/Modal.svelte';
@@ -12,14 +13,16 @@
   import { openMenu } from '../lib/menu.svelte';
   import { api, type Todo, type TodoGroup } from '../lib/api';
   import { PALETTE, hex } from '../lib/colors';
-  import { today } from '../lib/dates';
+  import { addDays, today } from '../lib/dates';
   import { data, load, mutate } from '../lib/state.svelte';
   import { t } from '../lib/i18n.svelte';
 
-  type Filter = 'all' | 'today' | 'ungrouped' | 'routines' | number;
-  let filter = $state<Filter>('all');
+  type Filter = 'all' | 'today' | 'upcoming' | 'goals' | 'ungrouped' | 'routines' | number;
+  let filter = $state<Filter>('today');
   let showDone = $state(true);
-  let todos = $state<Todo[]>([]);
+  let everything = $state<Todo[]>([]);
+  /** Plain to-dos; goals and pins only show on the goals page. */
+  const todos = $derived(everything.filter((x) => (x.kind ?? 'task') === 'task'));
   let groups = $state<TodoGroup[]>([]);
   let newTitle = $state('');
   let newDue = $state<string | null>(null);
@@ -29,7 +32,7 @@
 
   $effect(() => {
     data.version;
-    load(api.todos(), []).then((t) => (todos = t));
+    load(api.allTodos(), []).then((t) => (everything = t));
     load(api.todoGroups(), []).then((g) => {
       groups = g;
       if (typeof filter === 'number' && !g.some((x) => x.id === filter)) filter = 'all';
@@ -43,19 +46,37 @@
     for (const t of todos) if (t.parent_id !== null) map.set(t.parent_id, [...(map.get(t.parent_id) ?? []), t]);
     return map;
   });
+  const flat = (f: Filter) => f === 'today' || f === 'upcoming';
   const matches = (t: Todo, f: Filter) =>
-    f === 'all' || f === 'routines' ? true : f === 'today' ? !!t.due && t.due <= todayStr && !t.done : f === 'ungrouped' ? t.group_id === null : t.group_id === f;
-  const roots = $derived(todos.filter((t) => (filter === 'today' ? true : t.parent_id === null) && matches(t, filter)));
+    f === 'all' || f === 'routines' || f === 'goals'
+      ? true
+      : f === 'today'
+        ? !!t.due && t.due <= todayStr && !t.done
+        : f === 'upcoming'
+          ? !!t.due && t.due > todayStr && !t.done && !t.routine_id
+          : f === 'ungrouped'
+            ? t.group_id === null
+            : t.group_id === f;
+  const roots = $derived(
+    todos
+      .filter((t) => (flat(filter) ? true : t.parent_id === null) && matches(t, filter))
+      .sort((a, b) => (filter === 'upcoming' ? (a.due ?? '').localeCompare(b.due ?? '') || (a.due_time ?? '99').localeCompare(b.due_time ?? '99') : 0)),
+  );
   const visible = $derived(roots.filter((t) => showDone || !t.done));
   const doneCount = $derived(roots.filter((t) => t.done).length);
-  const openCount = (f: Filter) => todos.filter((t) => (f === 'today' || t.parent_id === null) && matches(t, f) && !t.done).length;
+  const openCount = (f: Filter) => todos.filter((t) => (flat(f) || t.parent_id === null) && matches(t, f) && !t.done).length;
+  const goalCount = $derived(everything.filter((x) => x.kind === 'goal' && !x.done).length);
 
   const heading = $derived(
     filter === 'all'
       ? t('todo.allTodos')
       : filter === 'today'
         ? t('todo.today')
-        : filter === 'ungrouped'
+        : filter === 'upcoming'
+          ? t('todo.upcoming')
+          : filter === 'goals'
+            ? t('todo.goals')
+            : filter === 'ungrouped'
           ? t('todo.ungrouped')
           : filter === 'routines'
             ? t('routine.title')
@@ -77,7 +98,7 @@
     if (!title) return;
     const groupId = typeof filter === 'number' ? filter : null;
     // Todos added from the "Today" list are due today unless another deadline was picked.
-    const due = newDue ?? (filter === 'today' ? todayStr : null);
+    const due = newDue ?? (filter === 'today' ? todayStr : filter === 'upcoming' ? addDays(todayStr, 1) : null);
     const time = newDue ? newTime : null;
     newTitle = '';
     newDue = null;
@@ -103,6 +124,20 @@
     editingGroup = null;
   }
 
+  let dragFrom = $state<number | null>(null);
+  let dragOver = $state<number | null>(null);
+  async function dropGroup(to: number) {
+    const from = dragFrom;
+    dragFrom = null;
+    dragOver = null;
+    if (from === null || from === to) return;
+    const next = [...groups];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    groups = next;
+    await mutate(api.reorderTodoGroups(next.map((g) => g.id)));
+  }
+
   async function deleteGroup() {
     if (!editingGroup) return;
     await mutate(api.deleteTodoGroup(editingGroup.id), t('todo.groupDeleted'));
@@ -114,11 +149,17 @@
   <aside class="groups">
     <h1>{t('nav.todos')}</h1>
     <div class="list">
-      <button class="group" class:active={filter === 'all'} onclick={() => (filter = 'all')}>
-        <Layers size={17} /> <span>{t('todo.all')}</span> <span class="count">{openCount('all')}</span>
-      </button>
       <button class="group" class:active={filter === 'today'} onclick={() => (filter = 'today')}>
         <Sun size={17} /> <span>{t('todo.today')}</span> <span class="count">{openCount('today')}</span>
+      </button>
+      <button class="group" class:active={filter === 'upcoming'} onclick={() => (filter = 'upcoming')}>
+        <CalendarRange size={17} /> <span>{t('todo.upcoming')}</span> <span class="count">{openCount('upcoming')}</span>
+      </button>
+      <button class="group" class:active={filter === 'goals'} onclick={() => (filter = 'goals')}>
+        <Target size={17} /> <span>{t('todo.goals')}</span> <span class="count">{goalCount}</span>
+      </button>
+      <button class="group" class:active={filter === 'all'} onclick={() => (filter = 'all')}>
+        <Layers size={17} /> <span>{t('todo.all')}</span> <span class="count">{openCount('all')}</span>
       </button>
       <button class="group" class:active={filter === 'ungrouped'} onclick={() => (filter = 'ungrouped')}>
         <Inbox size={17} /> <span>{t('todo.ungrouped')}</span> <span class="count">{openCount('ungrouped')}</span>
@@ -130,8 +171,19 @@
 
     <div class="label groups-label">{t('todo.groups')}</div>
     <div class="list">
-      {#each groups as g (g.id)}
-        <div class="group-row">
+      {#each groups as g, i (g.id)}
+        <div
+          class="group-row"
+          class:drop-target={dragOver === i && dragFrom !== null && dragFrom !== i}
+          draggable="true"
+          title={t('todo.dragGroup')}
+          role="listitem"
+          ondragstart={(e) => { dragFrom = i; e.dataTransfer?.setData('text/plain', String(g.id)); }}
+          ondragover={(e) => { e.preventDefault(); dragOver = i; }}
+          ondragleave={() => dragOver === i && (dragOver = null)}
+          ondrop={(e) => { e.preventDefault(); dropGroup(i); }}
+          ondragend={() => { dragFrom = null; dragOver = null; }}
+        >
           <button class="group" class:active={filter === g.id} onclick={() => (filter = g.id)}>
             <span class="dot" style:background={hex(g.color)}></span>
             <span class="truncate">{g.name}</span>
@@ -149,6 +201,10 @@
   <section class="main">
     {#if filter === 'routines'}
       <RoutineManager {groups} />
+    {:else if filter === 'goals'}
+      <div class="head"><h2 class="heading">{heading}</h2><span class="spacer"></span>
+        <label class="row show-done"><input type="checkbox" class="switch" bind:checked={showDone} /> {t('todo.showCompleted')}</label></div>
+      <GoalsPanel all={everything} groups={groupMap} {showDone} onedit={(x) => (editing = { ...x })} />
     {:else}
     <div class="head">
       <div>
@@ -274,6 +330,9 @@
   }
   .group-row {
     position: relative;
+  }
+  .group-row.drop-target {
+    box-shadow: inset 0 2px 0 var(--text);
   }
   .group {
     display: flex;

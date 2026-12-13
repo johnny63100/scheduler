@@ -321,10 +321,17 @@ fn snapshot(db: &Db) -> db::DbResult<Value> {
     // Today's routine copies are made the first time todos are read each day.
     db.materialize_routines(today)?;
     let recent = db::now_ts() - DONE_KEEP_DAYS * 86_400;
-    let todos: Vec<Value> = db
-        .todos()?
+    let all = db.todos()?;
+    // Goals and pins (and a goal's steps) always go along, finished or not.
+    let goal_ids: Vec<i64> = all.iter().filter(|t| t.kind == "goal").map(|t| t.id).collect();
+    let todos: Vec<Value> = all
         .into_iter()
-        .filter(|t| !t.done || t.completed_at.is_some_and(|c| c >= recent))
+        .filter(|t| {
+            t.kind != "task"
+                || t.parent_id.is_some_and(|p| goal_ids.contains(&p))
+                || !t.done
+                || t.completed_at.is_some_and(|c| c >= recent)
+        })
         .map(|t| {
             json!({
                 "id": t.id,
@@ -334,8 +341,16 @@ fn snapshot(db: &Db) -> db::DbResult<Value> {
                 "done": t.done,
                 "due": t.due,
                 "due_time": t.due_time,
+                "kind": t.kind,
+                "routine_id": t.routine_id,
             })
         })
+        .collect();
+    let routines: Vec<Value> = db
+        .routines()?
+        .into_iter()
+        .filter(|r| r.active)
+        .map(|r| json!({ "id": r.id, "title": r.title, "weekdays": r.weekdays }))
         .collect();
     let groups: Vec<Value> = db
         .todo_groups()?
@@ -395,6 +410,7 @@ fn snapshot(db: &Db) -> db::DbResult<Value> {
         "tags": db.tags()?,
         "todo_groups": groups,
         "todos": todos,
+        "routines": routines,
     }))
 }
 
@@ -467,6 +483,12 @@ struct NewTodo {
     group_id: Option<i64>,
     due: Option<NaiveDate>,
     due_time: Option<String>,
+    /// A step of a goal (or a sub-todo).
+    #[serde(default)]
+    parent_id: Option<i64>,
+    /// `task`, `goal` or `pin`.
+    #[serde(default)]
+    kind: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -604,7 +626,23 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
             }
             // A group deleted on the PC in the meantime: add it ungrouped instead of failing.
             let group = n.group_id.filter(|g| db.todo_groups().map(|gs| gs.iter().any(|x| x.id == *g)).unwrap_or(false));
-            db.add_todo(group, None, title, n.due, n.due_time.as_deref()).map(|_| ()).map_err(|e| e.to_string())
+            let todos = db.todos().map_err(|e| e.to_string())?;
+            let parent = match n.parent_id {
+                Some(p) => Some(todos.iter().find(|t| t.id == p).ok_or("상위 항목 없음")?),
+                None => None,
+            };
+            let group = parent.map_or(group, |p| p.group_id);
+            let id = db
+                .add_todo(group, parent.map(|p| p.id), title, n.due, n.due_time.as_deref())
+                .map_err(|e| e.to_string())?;
+            match n.kind.as_deref() {
+                Some(k) if k != "task" && parent.is_none() => db.set_todo_kind(id, k).map_err(|e| e.to_string()),
+                _ => Ok(()),
+            }
+        }
+        "delete_todo" => {
+            let r: ById = parse(&item.payload)?;
+            db.delete_todo(r.id).map_err(|e| e.to_string())
         }
         "set_todo_done" => {
             let n: TodoDone = parse(&item.payload)?;
@@ -753,6 +791,27 @@ mod tests {
 
     fn item(kind: &str, payload: Value) -> InboxItem {
         InboxItem { id: 1, kind: kind.into(), payload }
+    }
+
+    #[test]
+    fn phone_goals_steps_and_pins() {
+        let db = temp_db();
+        apply(&db, &item("add_todo", json!({ "title": "자격증", "kind": "goal", "due": "2027-02-28" }))).unwrap();
+        apply(&db, &item("add_todo", json!({ "title": "쉬기", "kind": "pin" }))).unwrap();
+        let goal = db.todos().unwrap().into_iter().find(|t| t.title == "자격증").unwrap();
+        assert_eq!(goal.kind, "goal");
+        apply(&db, &item("add_todo", json!({ "title": "기출", "parent_id": goal.id, "kind": "goal" }))).unwrap();
+        assert!(apply(&db, &item("add_todo", json!({ "title": "x", "parent_id": 9999 }))).is_err());
+        let step = db.todos().unwrap().into_iter().find(|t| t.title == "기출").unwrap();
+        assert_eq!((step.parent_id, step.kind.as_str()), (Some(goal.id), "task"));
+        // Finished goals stay in the snapshot.
+        db.set_todo_done(goal.id, true).unwrap();
+        db.conn.execute("UPDATE todos SET completed_at = 1 WHERE id IN (?1, ?2)", [goal.id, step.id]).unwrap();
+        let snap = snapshot(&db).unwrap();
+        let titles: Vec<&str> = snap["todos"].as_array().unwrap().iter().map(|t| t["title"].as_str().unwrap()).collect();
+        assert!(titles.contains(&"자격증") && titles.contains(&"기출") && titles.contains(&"쉬기"));
+        apply(&db, &item("delete_todo", json!({ "id": goal.id }))).unwrap();
+        assert!(db.todos().unwrap().iter().all(|t| t.title != "자격증" && t.title != "기출"));
     }
 
     #[test]

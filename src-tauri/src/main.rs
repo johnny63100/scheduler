@@ -198,6 +198,8 @@ fn main() {
             commands::update_todo,
             commands::set_todo_done,
             commands::delete_todo,
+            commands::set_todo_kind,
+            commands::reorder_todo_groups,
             commands::memos,
             commands::create_memo,
             commands::set_memo_group,

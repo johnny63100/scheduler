@@ -104,7 +104,11 @@ export interface Todo {
   completed_at: number | null;
   /** Set on today's copy of a routine. */
   routine_id?: number | null;
+  /** `task`; `goal` (its sub-todos are the steps); `pin` (a line to keep in mind). */
+  kind?: TodoKind;
 }
+
+export type TodoKind = 'task' | 'goal' | 'pin';
 
 export interface Routine {
   id: number;
@@ -426,8 +430,13 @@ export const api = {
   addTodoGroup: (name: string, color: number) => invoke<number>('add_todo_group', { name, color }),
   updateTodoGroup: (group: TodoGroup) => invoke<void>('update_todo_group', { group }),
   deleteTodoGroup: (id: number) => invoke<void>('delete_todo_group', { id }),
-  /** Also adds today's copies of routines (once a day). */
-  todos: () => invoke<Todo[]>('todos'),
+  /** Plain to-dos (goals and pins left out). Also adds today's copies of routines (once a day). */
+  todos: () => invoke<Todo[]>('todos').then((l) => l.filter((x) => (x.kind ?? 'task') === 'task')),
+  /** Every to-do, goals and pins included. */
+  allTodos: () => invoke<Todo[]>('todos'),
+  setTodoKind: (id: number, kind: TodoKind) => invoke<void>('set_todo_kind', { id, kind }),
+  /** Saves the order todo groups are listed in; `ids` first to last. */
+  reorderTodoGroups: (ids: number[]) => invoke<void>('reorder_todo_groups', { ids }),
   routines: () => invoke<Routine[]>('routines'),
   saveRoutine: (routine: Routine) => invoke<number>('save_routine', { routine }),
   deleteRoutine: (id: number) => invoke<void>('delete_routine', { id }),

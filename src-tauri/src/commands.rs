@@ -347,6 +347,16 @@ pub fn set_todo_done(state: State<AppState>, id: i64, done: bool) -> CmdResult<(
 }
 
 #[tauri::command]
+pub fn set_todo_kind(state: State<AppState>, id: i64, kind: String) -> CmdResult<()> {
+    with_db(&state, |db| db.set_todo_kind(id, &kind))
+}
+
+#[tauri::command]
+pub fn reorder_todo_groups(state: State<AppState>, ids: Vec<i64>) -> CmdResult<()> {
+    with_db(&state, |db| db.reorder_todo_groups(&ids))
+}
+
+#[tauri::command]
 pub fn delete_todo(state: State<AppState>, id: i64) -> CmdResult<()> {
     with_db(&state, |db| db.delete_todo(id))
 }

@@ -305,6 +305,40 @@
   .sheet { border-radius: 0; border-top: 1px solid var(--text); }
   /* event labels as index tabs: a faint wash with a solid edge */
   .span, .cell .pill { background: color-mix(in srgb, var(--ec) 22%, transparent); box-shadow: inset 3px 0 0 var(--ec); color: var(--text); padding-left: 6px; font-weight: 600; }
+  /* todo views */
+  .tview { display: flex; border-bottom: 1px solid var(--border); margin: 0 0 6px; }
+  .tview button { flex: 1; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--faint); padding: 10px 0; }
+  .tview button.on { color: var(--text); box-shadow: inset 0 -2px 0 var(--text); }
+  .tsec { margin-top: 14px; }
+  .tsec h3 { display: flex; align-items: baseline; gap: 6px; font-size: 15px; margin: 0 0 6px; }
+  .tsec h3 small { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .todo .tb { flex: 1; min-width: 0; }
+  .rtag { flex: none; font-size: 11px; color: var(--muted); border: 1px solid var(--surface-3); padding: 0 6px; align-self: center; }
+  .ttime { flex: none; font-size: 12px; color: var(--muted); align-self: center; font-variant-numeric: tabular-nums; }
+  .gdot { flex: none; width: 7px; height: 7px; align-self: center; }
+  .pin-line { margin: 10px 2px 0; padding: 8px 10px; font-size: 13px; color: var(--muted); border-left: 2px solid var(--text); background: var(--surface-2); }
+  .pin { display: flex; align-items: center; gap: 10px; padding: 11px 4px; font-size: 14.5px; }
+  .pin::before { content: ''; width: 6px; height: 6px; background: var(--text); flex: none; }
+  .pin span:first-of-type { flex: 1; }
+  .pin + .pin { border-top: 1px dashed var(--surface-3); }
+  button.x { border: 0; background: none; color: var(--faint); font-size: 18px; line-height: 1; padding: 2px 4px; }
+  .goal { padding: 12px 4px 8px; border-top: 1px solid var(--text); }
+  .goal + .goal { margin-top: 10px; }
+  .goal .gh { display: flex; align-items: center; gap: 10px; }
+  .goal .gh b { flex: 1; font-size: 15.5px; min-width: 0; word-break: break-word; }
+  .goal .gh .pct { font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .goal.done .gh b { color: var(--faint); text-decoration: line-through; }
+  .goal.done > .gh .check { background: var(--primary); border-color: var(--primary); }
+  .goal.done > .gh .check svg { opacity: 1; color: var(--on-primary); }
+  .gmeta { font-size: 12px; color: var(--muted); margin: 2px 0 0 32px; }
+  .gbar { height: 4px; background: var(--surface-3); margin: 8px 0 4px 32px; }
+  .gbar i { display: block; height: 100%; background: var(--text); }
+  .goal .todo.sub { padding-left: 32px; }
+  .goal .todo.sub .check { width: 17px; height: 17px; }
+  .goal .todo.sub .title { font-size: 14px; }
+  .add-step { border: 0; background: none; font: inherit; font-size: 13px; color: var(--muted); padding: 6px 0 2px 32px; }
+  .step-of { font-size: 12.5px; color: var(--muted); margin: 0 2px 8px; }
+  .step-of::before { content: '목표 · '; }
 </style>
 </head>
 <body>
@@ -412,13 +446,19 @@
     <button class="btn danger" type="button" id="ev-delete" hidden>삭제</button>
   </form>
   <form id="f-todo" hidden>
-    <div class="field"><input class="input title" name="title" placeholder="할 일" required /></div>
-    <div class="field"><label>그룹</label><select class="input" name="group_id" id="t-group"></select></div>
-    <div class="row2">
-      <div class="field"><label>마감일 (선택)</label><input class="input" type="date" name="due" /></div>
-      <div class="field"><label>마감 시간 (선택)</label><input class="input" type="time" name="due_time" step="300" /></div>
+    <div class="seg" id="tkind-seg">
+      <button type="button" data-tkind="task" class="on">할 일</button>
+      <button type="button" data-tkind="goal">목표</button>
+      <button type="button" data-tkind="pin">늘 기억할 것</button>
     </div>
-    <button class="btn" type="submit">할 일 추가</button>
+    <div class="step-of" id="t-parent" hidden></div>
+    <div class="field"><input class="input title" name="title" placeholder="할 일" required /></div>
+    <div class="field" id="t-group-field"><label>그룹</label><select class="input" name="group_id" id="t-group"></select></div>
+    <div class="row2" id="t-due-row">
+      <div class="field"><label id="t-due-label">마감일 (선택)</label><input class="input" type="date" name="due" /></div>
+      <div class="field" id="t-time-field"><label>마감 시간 (선택)</label><input class="input" type="time" name="due_time" step="300" /></div>
+    </div>
+    <button class="btn" type="submit" id="t-submit">할 일 추가</button>
   </form>
   <form id="f-meal" hidden>
     <div class="field"><input class="input title" name="name" placeholder="먹은 음식" required /></div>
@@ -796,7 +836,7 @@ function dayMap() {
   const byDay = new Map();
   const put = (d, item) => { if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(item); };
   for (const e of allEvents()) for (const d of eventDays(e)) put(d, { type: 'event', e });
-  for (const t of snapshot?.todos ?? []) if (t.due && !t.parent_id) put(t.due, { type: 'todo', t });
+  for (const t of snapshot?.todos ?? []) if (t.due && !t.parent_id && (t.kind ?? 'task') === 'task') put(t.due, { type: 'todo', t });
   for (const [d, items] of byDay) items.sort((a, b) => sortKey(a, d).localeCompare(sortKey(b, d)));
   return byDay;
 }
@@ -941,29 +981,120 @@ function todoDueRow(t) {
   return `<div class="ev todo-due ${done ? 'done' : ''}"><span class="bar" style="background:var(--surface-3)"></span><span class="time">${t.due_time || '마감'}</span><div class="body"><div class="title">${esc(t.title)}</div></div></div>`;
 }
 
+let todoView = 'today';   // today | upcoming | goals | all
+
+/** Todos as the phone sees them: the PC's list plus what was sent but not applied yet. */
+function todoList() {
+  const gone = new Set(pending().filter((r) => r.kind === 'delete_todo' && !r.error).map((r) => r.payload.id));
+  const list = (snapshot?.todos ?? []).filter((t) => !gone.has(t.id)).map((t) => ({ kind: 'task', ...t, done: todoDone(t) }));
+  for (const r of pending()) {
+    if (r.kind !== 'add_todo' || r.applied_at) continue;
+    const p = r.payload;
+    list.push({ id: 'p' + r.id, group_id: p.group_id ?? null, parent_id: p.parent_id ?? null, kind: p.parent_id ? 'task' : p.kind || 'task', title: p.title, done: false, due: p.due || null, due_time: p.due_time || null, pending: true, error: r.error });
+  }
+  return list;
+}
+
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+function routineLabel(id) {
+  const r = (snapshot?.routines ?? []).find((x) => x.id === id);
+  if (!r) return '루틴';
+  const w = [...(r.weekdays ?? [])].sort();
+  if (!w.length || w.length === 7) return '매일';
+  if (w.join() === '1,2,3,4,5') return '평일';
+  if (w.join() === '0,6') return '주말';
+  return w.map((d) => WD[d]).join('');
+}
+
 function renderTodos() {
   const el = $('#p-todos');
-  const groups = snapshot?.todo_groups ?? [];
-  const todos = (snapshot?.todos ?? []).map((t) => ({ ...t, done: todoDone(t) }));
-  for (const r of pending()) {
-    if (r.kind !== 'add_todo') continue;
-    todos.push({ id: 'p' + r.id, group_id: r.payload.group_id ?? null, parent_id: null, title: r.payload.title, done: false, due: r.payload.due || null, due_time: r.payload.due_time || null, pending: !r.applied_at, error: r.error });
-  }
-  const sections = [...groups.map((g) => ({ ...g })), { id: null, name: '그룹 없음', color: 0x9aa0b4 }];
   const today = todayStr();
-  let html = '';
-  for (const g of sections) {
-    const top = todos.filter((t) => !t.parent_id && (t.group_id ?? null) === g.id);
-    if (!top.length && g.id === null) continue;
-    const open = top.filter((t) => !t.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || String(a.id).localeCompare(String(b.id)));
-    const done = top.filter((t) => t.done);
-    const rows = (list) => list.map((t) => todoRow(t, g, today) + todos.filter((s) => s.parent_id === t.id).map((s) => todoRow(s, g, today, true)).join('')).join('');
-    html += `<div class="group"><h3><i style="background:${hex(g.color)}"></i>${esc(g.name)} <small>${open.length}</small></h3><div class="card" style="--gc:${hex(g.color)}">`;
-    html += rows(open) || '<div class="todo"><span class="muted" style="color:var(--muted);font-size:14px">할 일이 없어요</span></div>';
-    if (done.length) html += `<details class="done-list"><summary>완료됨 ${done.length}개</summary>${rows(done)}</details>`;
-    html += '</div></div>';
+  const all = todoList();
+  const groups = snapshot?.todo_groups ?? [];
+  const goalIds = new Set(all.filter((t) => t.kind === 'goal').map((t) => t.id));
+  const isStep = (t) => goalIds.has(t.parent_id);
+  const goalOf = (t) => all.find((g) => g.id === t.parent_id);
+  const gcol = (t) => groups.find((g) => g.id === t.group_id)?.color;
+  const byDue = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (a.due_time || '99').localeCompare(b.due_time || '99');
+  const row = (t, extra = {}) => todoRow(t, null, today, false, extra);
+  const sec = (title, count, body) => body ? `<div class="tsec"><h3>${title}${count != null ? ` <small>${count}</small>` : ''}</h3><div class="card">${body}</div></div>` : '';
+
+  let html = `<div class="tview">${[['today', '오늘'], ['upcoming', '예정'], ['goals', '목표'], ['all', '전체']].map(([k, n]) => `<button data-tv="${k}" class="${todoView === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  const pins = all.filter((t) => t.kind === 'pin');
+
+  if (todoView === 'today') {
+    if (pins.length) {
+      const dayNo = Math.floor(parseYmd(today).getTime() / 864e5);
+      html += `<div class="pin-line" data-tv="goals">${esc(pins[dayNo % pins.length].title)}</div>`;
+    }
+    const routine = all.filter((t) => t.routine_id && t.due === today && !t.parent_id);
+    const due = all.filter((t) => t.kind === 'task' && !t.routine_id && !t.parent_id && t.due && (t.due < today ? !t.done : t.due === today)).sort(byDue);
+    const steps = all.filter((t) => isStep(t) && t.due && (t.due < today ? !t.done : t.due === today)).sort(byDue);
+    const doneCount = (l) => `${l.filter((t) => t.done).length}/${l.length}`;
+    // Today is implied here: show only a time, or the date when it's overdue.
+    const lite = (t) => (t.due === today ? { ...t, due: null } : t);
+    html += sec('루틴', routine.length ? doneCount(routine) : null, routine.map((t) => row(lite(t), { tag: routineLabel(t.routine_id) })).join(''));
+    html += sec('오늘까지', due.filter((t) => !t.done).length, due.map((t) => row(lite(t), { dot: gcol(t), time: t.due === today ? t.due_time : null })).join(''));
+    html += sec('목표에서', null, steps.map((t) => row(lite(t), { sub: goalOf(t)?.title, time: t.due === today ? t.due_time : null })).join(''));
+    if (!routine.length && !due.length && !steps.length) html += `<div class="empty">오늘 할 일 없음</div>`;
   }
-  if (!html) html = `<div class="empty">${snapshot ? '할 일이 없어요' : ''}</div>`;
+
+  if (todoView === 'upcoming') {
+    const list = all.filter((t) => !t.done && t.due && t.due > today && (t.kind === 'task') && (!t.parent_id || isStep(t)) && !t.routine_id).sort(byDue);
+    const days = [...new Set(list.map((t) => t.due))];
+    for (const d of days) {
+      const date = parseYmd(d);
+      const diff = Math.round((date - parseYmd(today)) / 864e5);
+      const label = diff === 1 ? '내일' : `${date.getMonth() + 1}/${date.getDate()} (${DOW[date.getDay()]})`;
+      html += sec(label, diff > 1 ? `${diff}일 뒤` : null, list.filter((t) => t.due === d).map((t) => row({ ...t, due: null }, { dot: gcol(t), sub: isStep(t) ? goalOf(t)?.title : '', time: t.due_time })).join(''));
+    }
+    if (!list.length) html += `<div class="empty">예정된 할 일 없음</div>`;
+  }
+
+  if (todoView === 'goals') {
+    html += sec('늘 기억할 것', null, pins.map((t) => `<div class="pin"><span>${esc(t.title)}</span>${typeof t.id === 'number' ? `<button class="x" data-del-todo="${t.id}" data-title="${esc(t.title)}" aria-label="삭제">×</button>` : '<span class="chip">대기</span>'}</div>`).join(''));
+    const goals = all.filter((t) => t.kind === 'goal');
+    const card = (g) => {
+      const st = all.filter((t) => t.parent_id === g.id).sort((a, b) => Number(a.done) - Number(b.done) || byDue(a, b));
+      const done = st.filter((t) => t.done).length;
+      const pct = st.length ? Math.round((done / st.length) * 100) : (g.done ? 100 : 0);
+      let meta = '';
+      if (g.due) {
+        const left = Math.round((parseYmd(g.due) - parseYmd(today)) / 864e5);
+        meta = `~ ${g.due.replaceAll('-', '.')}${!g.done ? (left >= 0 ? ` · ${left}일 남음` : ' · 지남') : ''}`;
+      }
+      const num = typeof g.id === 'number';
+      return `<div class="goal ${g.done ? 'done' : ''}">
+        <div class="gh">${num ? `<button class="check" data-todo="${g.id}" data-done="${g.done ? 1 : 0}" aria-label="달성"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>` : ''}
+          <b>${esc(g.title)}</b>${g.pending ? '<span class="chip">대기</span>' : ''}<span class="pct">${st.length ? `${done}/${st.length}` : ''}</span>
+          ${num ? `<button class="x" data-del-todo="${g.id}" data-title="${esc(g.title)}" aria-label="삭제">×</button>` : ''}</div>
+        ${meta ? `<div class="gmeta">${meta}</div>` : ''}
+        <div class="gbar"><i style="width:${pct}%"></i></div>
+        ${st.map((t) => todoRow(t, null, today, true)).join('')}
+        ${!g.done ? `<button class="add-step" data-step="${g.id}">+ 단계</button>` : ''}
+      </div>`;
+    };
+    const open = goals.filter((g) => !g.done), achieved = goals.filter((g) => g.done);
+    html += open.length ? `<div class="tsec"><h3>진행 중 <small>${open.length}</small></h3>${open.map(card).join('')}</div>` : '';
+    if (achieved.length) html += `<details class="done-list tsec"><summary>이룬 목표 ${achieved.length}</summary>${achieved.map(card).join('')}</details>`;
+    if (!pins.length && !goals.length) html += `<div class="empty">목표 없음 · + 로 추가</div>`;
+  }
+
+  if (todoView === 'all') {
+    const tasks = all.filter((t) => t.kind === 'task' && !isStep(t) && !t.routine_id);
+    const sections = [...groups.map((g) => ({ ...g })), { id: null, name: '그룹 없음', color: 0x9aa0b4 }];
+    for (const g of sections) {
+      const top = tasks.filter((t) => !t.parent_id && (t.group_id ?? null) === g.id);
+      if (!top.length && g.id === null) continue;
+      const open = top.filter((t) => !t.done).sort((a, b) => byDue(a, b) || String(a.id).localeCompare(String(b.id)));
+      const done = top.filter((t) => t.done);
+      const rows = (list) => list.map((t) => todoRow(t, g, today) + tasks.filter((s) => s.parent_id === t.id).map((s) => todoRow(s, g, today, true)).join('')).join('');
+      html += `<div class="group"><h3><i style="background:${hex(g.color)}"></i>${esc(g.name)} <small>${open.length}</small></h3><div class="card" style="--gc:${hex(g.color)}">`;
+      html += rows(open) || '<div class="todo"><span class="muted" style="color:var(--muted);font-size:14px">없음</span></div>';
+      if (done.length) html += `<details class="done-list"><summary>완료 ${done.length}</summary>${rows(done)}</details>`;
+      html += '</div></div>';
+    }
+  }
   el.innerHTML = html;
 }
 
@@ -1188,7 +1319,7 @@ $('#p-notes').addEventListener('keydown', (e) => {
   if (e.target.id === 'memo-input' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addNote(); }
 });
 
-function todoRow(t, g, today, sub = false) {
+function todoRow(t, g, today, sub = false, extra = {}) {
   let due = '';
   if (t.due) {
     const late = !t.done && (t.due < today || (t.due === today && t.due_time && t.due_time < new Date().toTimeString().slice(0, 5)));
@@ -1199,7 +1330,7 @@ function todoRow(t, g, today, sub = false) {
   const checkable = typeof t.id === 'number';
   return `<div class="todo ${t.done ? 'done' : ''} ${sub ? 'sub' : ''}">
     <button class="check" ${checkable ? `data-todo="${t.id}" data-done="${t.done ? 1 : 0}"` : 'disabled'} aria-label="완료"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-    <div><div class="title">${esc(t.title)}${chip}</div>${due}</div></div>`;
+    <div class="tb"><div class="title">${esc(t.title)}${chip}</div>${due}${extra.sub ? `<div class="due">${esc(extra.sub)}</div>` : ''}</div>${extra.time ? `<span class="ttime">${extra.time}</span>` : ''}${extra.tag ? `<span class="rtag">${extra.tag}</span>` : ''}${extra.dot != null ? `<i class="gdot" style="background:${hex(extra.dot)}"></i>` : ''}</div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1274,6 +1405,20 @@ $('#p-events').addEventListener('click', (e) => {
 });
 
 $('#p-todos').addEventListener('click', async (e) => {
+  const tv = e.target.closest('[data-tv]');
+  if (tv) { todoView = tv.dataset.tv; window.scrollTo({ top: 0 }); return renderTodos(); }
+  const step = e.target.closest('[data-step]');
+  if (step) {
+    const g = todoList().find((t) => String(t.id) === step.dataset.step);
+    if (typeof g?.id !== 'number') return toast('PC 반영 후 가능');
+    return openTodoSheet('task', g);
+  }
+  const del = e.target.closest('[data-del-todo]');
+  if (del) {
+    if (!confirm(`“${del.dataset.title}” 삭제할까요?`)) return;
+    del.disabled = true;
+    return send('delete_todo', { id: Number(del.dataset.delTodo), title: del.dataset.title });
+  }
   const b = e.target.closest('[data-todo]');
   if (!b) return;
   b.disabled = true;
@@ -1506,6 +1651,7 @@ function openSheet(ev = null) {
   if (tab === 'health' && !ev) return openHealthSheet('meal');
   if (tab === 'money' && !ev) return openMoneySheet('expense');
   if (tab === 'notes' && !ev) { $('#memo-input')?.focus(); return; }
+  if (tab === 'todos' && !ev) return openTodoSheet(todoView === 'goals' ? 'goal' : 'task');
   editingHealth = null; editingMoney = null;
   showKinds(['event', 'todo']);
   const f = $('#f-event');
@@ -1550,9 +1696,18 @@ function openSheet(ev = null) {
   const t = $('#f-todo');
   t.reset();
   $('#t-group').innerHTML = '<option value="">그룹 없음</option>' + (snapshot?.todo_groups ?? []).map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
+  setTodoKind('task');
   $('#sheet-title').textContent = '일정 수정';
   setKind(ev || tab !== 'todos' ? 'event' : 'todo');
   showSheet();
+}
+/** The add sheet opened on the todo form: a task, goal or pin, or a step of `parent`. */
+function openTodoSheet(k, parent = null) {
+  tab = 'calendar'; openSheet(); tab = 'todos';
+  setKind('todo');
+  $('#kind-seg').hidden = !!parent;
+  setTodoKind(k, parent);
+  if (todoView === 'today' && k === 'task' && !parent) $('#f-todo').due.value = todayStr();
 }
 function closeSheet() {
   $('#scrim').classList.remove('open');
@@ -1603,16 +1758,39 @@ $('#ev-delete').onclick = async () => {
   if (ok) { closeSheet(); toast('삭제 요청을 보냈어요'); }
 };
 
+// Kind of todo being added: a task, a goal, a pin, or (with a parent) a goal's step.
+let tkind = 'task', tparent = null;
+function setTodoKind(k, parent = null) {
+  tkind = k; tparent = parent;
+  document.querySelectorAll('#tkind-seg button').forEach((b) => b.classList.toggle('on', b.dataset.tkind === k));
+  $('#tkind-seg').hidden = !!parent;
+  $('#t-parent').hidden = !parent;
+  if (parent) $('#t-parent').textContent = parent.title;
+  const f = $('#f-todo');
+  f.title.placeholder = parent ? '단계' : { task: '할 일', goal: '목표', pin: '늘 기억할 것' }[k];
+  $('#t-group-field').hidden = k !== 'task' || !!parent;
+  $('#t-due-row').hidden = k === 'pin';
+  $('#t-time-field').hidden = k === 'goal';
+  $('#t-due-label').textContent = k === 'goal' ? '목표일 (선택)' : parent ? '할 날짜 (선택)' : '마감일 (선택)';
+  $('#t-submit').textContent = parent ? '단계 추가' : { task: '할 일 추가', goal: '목표 추가', pin: '추가' }[k];
+}
+document.querySelectorAll('#tkind-seg button').forEach((b) => (b.onclick = () => setTodoKind(b.dataset.tkind)));
+
 $('#f-todo').onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target;
   const title = f.title.value.trim();
   if (!title) return;
-  const payload = { title, group_id: f.group_id.value ? Number(f.group_id.value) : null, due: f.due.value || null, due_time: f.due.value && f.due_time.value ? f.due_time.value : null };
+  const due = tkind === 'pin' ? null : f.due.value || null;
+  const payload = {
+    title, kind: tparent ? 'task' : tkind, parent_id: tparent?.id ?? null,
+    group_id: tkind === 'task' && !tparent && f.group_id.value ? Number(f.group_id.value) : null,
+    due, due_time: due && tkind === 'task' && f.due_time.value ? f.due_time.value : null,
+  };
   f.querySelector('[type=submit]').disabled = true;
   const ok = await send('add_todo', payload);
   f.querySelector('[type=submit]').disabled = false;
-  if (ok) { closeSheet(); toast('할 일을 보냈어요'); }
+  if (ok) { closeSheet(); toast('보냄'); }
 };
 
 boot();

@@ -66,7 +66,8 @@ CREATE TABLE IF NOT EXISTS todos (
     due_time     TEXT,
     created_at   INTEGER NOT NULL,
     completed_at INTEGER,
-    routine_id   INTEGER REFERENCES routines(id) ON DELETE SET NULL
+    routine_id   INTEGER REFERENCES routines(id) ON DELETE SET NULL,
+    kind         TEXT    NOT NULL DEFAULT 'task'
 );
 CREATE INDEX IF NOT EXISTS idx_todos_parent ON todos(parent_id);
 
@@ -414,7 +415,19 @@ pub struct Todo {
     /// The routine this is today's copy of (see `routines.rs`).
     #[serde(default)]
     pub routine_id: Option<i64>,
+    /// `task` (a normal todo), `goal` (a long-term goal; its sub-todos are the steps)
+    /// or `pin` (a line to keep in mind, never ticked).
+    #[serde(default = "Todo::task_kind")]
+    pub kind: String,
 }
+
+impl Todo {
+    fn task_kind() -> String {
+        "task".into()
+    }
+}
+
+pub const TODO_KINDS: [&str; 3] = ["task", "goal", "pin"];
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Memo {
@@ -520,6 +533,7 @@ fn todo_from_row(r: &Row) -> DbResult<Todo> {
         created_at: r.get(7)?,
         completed_at: r.get(8)?,
         routine_id: r.get(10)?,
+        kind: r.get(11)?,
     })
 }
 
@@ -672,6 +686,11 @@ fn migrate(conn: &Connection) -> DbResult<()> {
         .exists([])?;
     if !has_todo_routine {
         conn.execute_batch("ALTER TABLE todos ADD COLUMN routine_id INTEGER REFERENCES routines(id) ON DELETE SET NULL")?;
+    }
+    // Goals and pins.
+    let has_todo_kind = conn.prepare("SELECT 1 FROM pragma_table_info('todos') WHERE name = 'kind'")?.exists([])?;
+    if !has_todo_kind {
+        conn.execute_batch("ALTER TABLE todos ADD COLUMN kind TEXT NOT NULL DEFAULT 'task'")?;
     }
     // Income in the money book.
     let has_expense_kind = conn
@@ -1074,7 +1093,7 @@ impl Db {
 
     pub fn todos(&self) -> DbResult<Vec<Todo>> {
         let mut st = self.conn.prepare(
-            "SELECT id, group_id, parent_id, title, notes, done, due, created_at, completed_at, due_time, routine_id
+            "SELECT id, group_id, parent_id, title, notes, done, due, created_at, completed_at, due_time, routine_id, kind
              FROM todos ORDER BY id",
         )?;
         st.query_map([], todo_from_row)?.collect()
@@ -1126,6 +1145,24 @@ impl Db {
         } else {
             self.conn.execute("UPDATE todos SET done=0, completed_at=NULL WHERE id=?1", [id])?;
         }
+        Ok(())
+    }
+
+    /// Makes a todo a normal task, a goal or a pin.
+    pub fn set_todo_kind(&self, id: i64, kind: &str) -> DbResult<()> {
+        let kind = if TODO_KINDS.contains(&kind) { kind } else { "task" };
+        self.conn.execute("UPDATE todos SET kind=?1 WHERE id=?2", params![kind, id])?;
+        Ok(())
+    }
+
+    /// Puts the todo groups in the given order (ids not listed keep their place after them).
+    pub fn reorder_todo_groups(&self, ids: &[i64]) -> DbResult<()> {
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute("UPDATE todo_groups SET position = position + 100000", [])?;
+        for (i, id) in ids.iter().enumerate() {
+            tx.execute("UPDATE todo_groups SET position=?1 WHERE id=?2", params![i as i64, id])?;
+        }
+        tx.commit()?;
         Ok(())
     }
 
@@ -1347,6 +1384,23 @@ pub(crate) mod tests {
 
     fn dt(s: &str) -> NaiveDateTime {
         NaiveDateTime::parse_from_str(s, DT_FMT).unwrap()
+    }
+
+    #[test]
+    fn todo_kinds_and_group_order() {
+        let (db, _p) = temp_db();
+        let t = db.add_todo(None, None, "goal", None, None).unwrap();
+        assert_eq!(db.todos().unwrap()[0].kind, "task");
+        db.set_todo_kind(t, "goal").unwrap();
+        assert_eq!(db.todos().unwrap()[0].kind, "goal");
+        db.set_todo_kind(t, "nonsense").unwrap();
+        assert_eq!(db.todos().unwrap()[0].kind, "task");
+        let a = db.add_todo_group("a", 1).unwrap();
+        let b = db.add_todo_group("b", 2).unwrap();
+        let c = db.add_todo_group("c", 3).unwrap();
+        db.reorder_todo_groups(&[c, a]).unwrap();
+        let order: Vec<i64> = db.todo_groups().unwrap().iter().map(|g| g.id).collect();
+        assert_eq!(order, vec![c, a, b]);
     }
 
     #[test]

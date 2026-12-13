@@ -79,6 +79,8 @@ class TodoWidget : AppWidgetProvider() {
             for (i in 0 until arr.length()) {
                 val t: JSONObject = arr.optJSONObject(i) ?: continue
                 if (!t.isNull("parent_id")) continue
+                // Goals and pins live on the goals page, not in the to-do list.
+                if (t.optString("kind", "task") != "task") continue
                 val id = t.optLong("id")
                 val done = pending[id] ?: t.optBoolean("done")
                 if (t.optBoolean("done") && !pending.containsKey(id)) continue

@@ -104,6 +104,12 @@ export function installMock() {
     todo(5, 'Buy groceries', 2, null, false, t),
     todo(6, 'Call mom', null, null, true),
     todo(7, 'Renew passport', 2, null, false, addDays(t, -1)),
+    { ...todo(8, '자격증 합격', null, null, false, addDays(t, 77)), kind: 'goal' },
+    todo(9, '이론 1회독', null, 8, true),
+    todo(10, '기출 2회 풀기', null, 8, false, t),
+    todo(11, '시험 접수', null, 8, false, addDays(t, 11)),
+    { ...todo(12, '일주일에 한 번은 쉬기', null, null), kind: 'pin' },
+    { ...todo(13, '중요한 파일은 바로 백업', null, null), kind: 'pin' },
   ];
   let stickies: { id: number; text: string; color: number; created_at: number }[] = [
     { id: 1, text: '세션 끝나고 로그 백업하기', color: 0xf6ebb8, created_at: 0 },
@@ -316,6 +322,8 @@ export function installMock() {
         const mark = (id: number) => { const x = todos.find((y) => y.id === id)!; x.done = a.done; x.completed_at = a.done ? now : null; if (a.done) todos.filter((c) => c.parent_id === id).forEach((c) => mark(c.id)); };
         mark(a.id); return null;
       }
+      case 'set_todo_kind': { const x = todos.find((y) => y.id === a.id)!; x.kind = a.kind; return null; }
+      case 'reorder_todo_groups': { const order = a.ids as number[]; groups.sort((x, y) => (order.indexOf(x.id) + 1 || 1e9) - (order.indexOf(y.id) + 1 || 1e9)); return null; }
       case 'delete_todo': { const drop = (id: number) => { todos.filter((c) => c.parent_id === id).forEach((c) => drop(c.id)); todos.splice(todos.findIndex((x) => x.id === id), 1); }; drop(a.id); return null; }
       case 'stickies': return [...stickies];
       case 'add_sticky': { const id = Math.max(0, ...stickies.map((s) => s.id)) + 1; stickies.unshift({ id, text: a.text, color: a.color, created_at: 0 }); return id; }
