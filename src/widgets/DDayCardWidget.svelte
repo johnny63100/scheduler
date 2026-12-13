@@ -70,7 +70,7 @@
     gap: 0;
     width: calc(100% + 36px);
     height: calc(100% + 36px);
-    margin: -18px;
+    margin: -14px -2px -4px;
     padding: 20px 22px;
     border: none;
     text-align: left;

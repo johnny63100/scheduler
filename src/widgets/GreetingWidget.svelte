@@ -75,12 +75,10 @@
     flex-direction: row;
     align-items: center;
     gap: 16px;
-    margin: -18px;
+    margin: -14px -2px -4px;
     padding: 22px 26px;
-    height: calc(100% + 36px);
-    background:
-      radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--primary) 22%, transparent), transparent 60%),
-      radial-gradient(circle at 0% 100%, color-mix(in srgb, var(--accent-2) 18%, transparent), transparent 55%);
+    height: calc(100% + 18px);
+    padding-left: 2px;
   }
   .text {
     flex: 1;
@@ -92,9 +90,9 @@
     border-radius: 3px;
     display: grid;
     place-items: center;
-    color: var(--primary);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--surface-3);
   }
   h2 {
     font-size: 22px;
@@ -103,12 +101,12 @@
   .summary {
     margin-top: 10px;
     display: inline-block;
-    padding: 4px 12px;
+    padding: 4px 10px;
     border-radius: 2px;
-    background: var(--surface);
+    background: transparent;
+    border: 1px solid var(--surface-3);
     font-size: 12.5px;
     font-weight: 600;
-    box-shadow: var(--shadow-sm);
   }
   .clock {
     font-size: 54px;
