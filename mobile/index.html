@@ -716,6 +716,26 @@ function pending() {
   return inbox.filter((r) => !r.applied_at || (r.error ? Date.parse(r.applied_at) > Date.now() - 86400000 : Date.parse(r.applied_at) > since));
 }
 
+/** Changes a request the PC hasn't applied yet. False if the PC got to it first. */
+async function editWaiting(rowId, payload) {
+  const { data, error } = await sb.from('nora_inbox').update({ payload }).eq('id', rowId).is('applied_at', null).select();
+  if (error) { toast('수정 실패: ' + error.message); return false; }
+  if (!data?.length) { toast('PC에 이미 반영됨 · 새로고침 후 다시'); load(); return false; }
+  const row = inbox.find((r) => r.id === rowId);
+  if (row) row.payload = payload;
+  render();
+  return true;
+}
+/** Withdraws a request the PC hasn't applied yet. */
+async function dropWaiting(rowId) {
+  const { data, error } = await sb.from('nora_inbox').delete().eq('id', rowId).is('applied_at', null).select();
+  if (error) { toast('삭제 실패: ' + error.message); return false; }
+  if (!data?.length) { toast('PC에 이미 반영됨 · 새로고침 후 다시'); load(); return false; }
+  inbox = inbox.filter((r) => r.id !== rowId);
+  render();
+  return true;
+}
+
 async function send(kindName, payload) {
   const { data, error } = await sb.from('nora_inbox').insert({ kind: kindName, payload }).select().single();
   if (error) { toast('보내기 실패: ' + error.message); return false; }
@@ -803,7 +823,7 @@ function allEvents() {
   }
   for (const r of pending()) {
     if (r.kind !== 'add_event') continue;
-    list.push({ ...fromForm(r.payload), color: r.payload.color ?? PALETTE[0], tags: r.payload.tags ?? [], pending: !r.applied_at, error: r.error });
+    list.push({ ...fromForm(r.payload), color: r.payload.color ?? PALETTE[0], tags: r.payload.tags ?? [], pending: !r.applied_at, error: r.error, inboxId: r.applied_at ? null : r.id });
   }
   // Like the PC: a tagged event is drawn in its first tag's colour.
   return list.map((e) => ({ ...e, baseColor: e.color, color: tagById(e.tags?.[0])?.color ?? e.color }));
@@ -989,7 +1009,8 @@ function eventRow(e, d) {
   else time = e.start.slice(11, 16);
   const meta = [e.location && `📍 ${esc(e.location)}`, !e.all_day && sd === d && ed === d ? `${e.start.slice(11, 16)}–${e.end.slice(11, 16)}` : '', esc(e.memo).slice(0, 160)].filter(Boolean).join('\n');
   const chip = e.error ? '<span class="chip err">실패</span>' : e.pending ? '<span class="wait" title="PC 반영 대기"></span>' : '';
-  const editable = typeof e.id === 'number';
+  // Events the PC hasn't picked up yet can still be changed: that rewrites the waiting request.
+  const editable = typeof e.id === 'number' || !!e.inboxId;
   const idx = editable ? shownEvents.push(e) - 1 : -1;
   return `<div class="ev ${e.cancelled ? 'cancelled' : ''}" ${editable ? `data-ev="${idx}"` : ''}><span class="bar" style="background:${hex(e.color)}${e.repeats ? `;box-shadow:inset 0 0 0 1px ${deeper(e.color)}` : ''}"></span><span class="time">${time}</span><div class="body"><div class="title">${esc(e.title)}${chip}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div></div>`;
 }
@@ -1859,7 +1880,9 @@ $('#f-event').onsubmit = async (e) => {
     reminder: f.reminder.value ? Number(f.reminder.value) : null,
   };
   f.querySelector('[type=submit]').disabled = true;
-  const ok = editing
+  const ok = editing?.inboxId
+    ? await editWaiting(editing.inboxId, payload)
+    : editing
     ? await send('update_event', { ...payload, id: editing.id, occurrence: editing.occurrence, scope: editing.repeats ? scope : 'all' })
     : await send('add_event', payload);
   f.querySelector('[type=submit]').disabled = false;
@@ -1871,7 +1894,9 @@ $('#ev-delete').onclick = async () => {
   const what = editing.repeats ? (scope === 'all' ? '반복 일정 전체를' : '이 날짜의 일정만') : '이 일정을';
   if (!confirm(`${what} 삭제할까요?`)) return;
   $('#ev-delete').disabled = true;
-  const ok = await send('delete_event', { id: editing.id, occurrence: editing.occurrence, scope: editing.repeats ? scope : 'all', title: $('#f-event').title.value });
+  const ok = editing.inboxId
+    ? await dropWaiting(editing.inboxId)
+    : await send('delete_event', { id: editing.id, occurrence: editing.occurrence, scope: editing.repeats ? scope : 'all', title: $('#f-event').title.value });
   $('#ev-delete').disabled = false;
   if (ok) { closeSheet(); toast('삭제 요청을 보냈어요'); }
 };
