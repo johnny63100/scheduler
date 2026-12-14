@@ -67,7 +67,13 @@ class CalendarWidget : AppWidgetProvider() {
         private class Ev(val title: String, val first: LocalDate, val last: LocalDate, val color: Int, val allDay: Boolean, val start: LocalDateTime)
 
         private fun events(ctx: Context): List<Ev> {
-            val arr = Store.snapshot(ctx)?.optJSONArray("events") ?: return emptyList()
+            val snap = Store.snapshot(ctx) ?: return emptyList()
+            val arr = snap.optJSONArray("events") ?: return emptyList()
+            // Like the app: a tagged event takes its first tag's colour.
+            val tagColor = HashMap<Long, Long>()
+            snap.optJSONArray("tags")?.let { tags ->
+                for (i in 0 until tags.length()) tags.optJSONObject(i)?.let { tagColor[it.optLong("id")] = it.optLong("color") }
+            }
             val out = ArrayList<Ev>()
             for (i in 0 until arr.length()) {
                 val e = arr.optJSONObject(i) ?: continue
@@ -79,7 +85,9 @@ class CalendarWidget : AppWidgetProvider() {
                 // A timed event ending at midnight belongs to the day before.
                 if (!allDay && end.toLocalTime().toSecondOfDay() == 0 && end.isAfter(start)) last = last.minusDays(1)
                 if (last.isBefore(start.toLocalDate())) last = start.toLocalDate()
-                val color = (e.optLong("color", 0xC3C8F4L) and 0xFFFFFFL).toInt() or 0xFF000000.toInt()
+                val firstTag = e.optJSONArray("tags")?.takeIf { it.length() > 0 }?.optLong(0)
+                val raw = firstTag?.let { tagColor[it] } ?: e.optLong("color", 0xC3C8F4L)
+                val color = (raw and 0xFFFFFFL).toInt() or 0xFF000000.toInt()
                 out.add(Ev(e.optString("title"), start.toLocalDate(), last, color, allDay, start))
             }
             // Longer and all-day events first, then by start time (like the PC calendar).
