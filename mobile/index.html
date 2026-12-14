@@ -350,6 +350,9 @@
   .favs button { border: 1px solid var(--surface-3); background: transparent; color: var(--text); font: inherit; font-size: 13px; padding: 5px 10px; }
   .favs button small { color: var(--muted); font-size: 11px; }
   #w-routines button { border-color: var(--text); font-weight: 600; }
+  #b-refresh { position: relative; }
+  .wait-badge { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+  .wait { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border: 1.5px solid var(--faint); border-radius: 50%; vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -384,7 +387,7 @@
       <div class="sync" id="h-sync">불러오는 중…</div>
     </div>
     <span class="spacer"></span>
-    <button class="icon-btn" id="b-refresh" aria-label="새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    <button class="icon-btn" id="b-refresh" aria-label="새로고침"><span class="wait-badge" id="wait-badge" hidden></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
     <button class="icon-btn" id="b-menu" aria-label="메뉴"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
   </header>
   <div class="menu" id="menu" hidden>
@@ -758,10 +761,10 @@ function renderHeader() {
   const waiting = pending().filter((r) => !r.applied_at).length;
   const failed = pending().filter((r) => r.error);
   let html = '';
-  // Out and about the PC is usually off; that's normal, so only speak up when something is waiting for it.
-  if (waiting && Date.now() - at > PC_STALE_MS) {
-    html += `<div class="banner">PC 반영 대기 ${waiting}건</div>`;
-  }
+  // Out and about the PC is usually off; that's normal. Just a small count on the refresh button.
+  const badge = $('#wait-badge');
+  badge.textContent = waiting > 99 ? '99+' : String(waiting);
+  badge.hidden = !waiting;
   for (const f of failed) html += `<div class="banner error">“${esc(f.payload?.title ?? f.payload?.name ?? '요청')}” 반영 실패: ${esc(f.error)}</div>`;
   banner.innerHTML = html;
 }
@@ -985,7 +988,7 @@ function eventRow(e, d) {
   else if (sd < d) time = `~${e.end.slice(11, 16)}`;
   else time = e.start.slice(11, 16);
   const meta = [e.location && `📍 ${esc(e.location)}`, !e.all_day && sd === d && ed === d ? `${e.start.slice(11, 16)}–${e.end.slice(11, 16)}` : '', esc(e.memo).slice(0, 160)].filter(Boolean).join('\n');
-  const chip = e.error ? '<span class="chip err">실패</span>' : e.pending ? '<span class="chip">PC 반영 대기</span>' : '';
+  const chip = e.error ? '<span class="chip err">실패</span>' : e.pending ? '<span class="wait" title="PC 반영 대기"></span>' : '';
   const editable = typeof e.id === 'number';
   const idx = editable ? shownEvents.push(e) - 1 : -1;
   return `<div class="ev ${e.cancelled ? 'cancelled' : ''}" ${editable ? `data-ev="${idx}"` : ''}><span class="bar" style="background:${hex(e.color)}${e.repeats ? `;box-shadow:inset 0 0 0 1px ${deeper(e.color)}` : ''}"></span><span class="time">${time}</span><div class="body"><div class="title">${esc(e.title)}${chip}</div>${meta ? `<div class="meta">${meta}</div>` : ''}</div></div>`;
@@ -1066,7 +1069,7 @@ function renderTodos() {
   }
 
   if (todoView === 'goals') {
-    html += sec('Remember', null, pins.map((t) => `<div class="pin"><span>${esc(t.title)}</span>${typeof t.id === 'number' ? `<button class="x" data-del-todo="${t.id}" data-title="${esc(t.title)}" aria-label="삭제">×</button>` : '<span class="chip">대기</span>'}</div>`).join(''));
+    html += sec('Remember', null, pins.map((t) => `<div class="pin"><span>${esc(t.title)}</span>${typeof t.id === 'number' ? `<button class="x" data-del-todo="${t.id}" data-title="${esc(t.title)}" aria-label="삭제">×</button>` : '<span class="wait" title="PC 반영 대기"></span>'}</div>`).join(''));
     const goals = all.filter((t) => t.kind === 'goal');
     const card = (g) => {
       const st = all.filter((t) => t.parent_id === g.id).sort((a, b) => Number(a.done) - Number(b.done) || byDue(a, b));
@@ -1080,7 +1083,7 @@ function renderTodos() {
       const num = typeof g.id === 'number';
       return `<div class="goal ${g.done ? 'done' : ''}">
         <div class="gh">${num ? `<button class="check" data-todo="${g.id}" data-done="${g.done ? 1 : 0}" aria-label="달성"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>` : ''}
-          <b>${esc(g.title)}</b>${g.pending ? '<span class="chip">대기</span>' : ''}<span class="pct">${st.length ? `${done}/${st.length}` : ''}</span>
+          <b>${esc(g.title)}</b>${g.pending ? '<span class="wait" title="PC 반영 대기"></span>' : ''}<span class="pct">${st.length ? `${done}/${st.length}` : ''}</span>
           ${num ? `<button class="x" data-del-todo="${g.id}" data-title="${esc(g.title)}" aria-label="삭제">×</button>` : ''}</div>
         ${meta ? `<div class="gmeta">${meta}</div>` : ''}
         <div class="gbar"><i style="width:${pct}%"></i></div>
@@ -1145,7 +1148,7 @@ function renderHealth() {
     html += `<div class="hblock"><div class="section-h">${icon} ${label} ${list.length ? `<small>${fmt(sum)} kcal</small>` : ''}</div><div class="card">`;
     html += list.length ? list.map((m) => {
       const idx = shownHealth.push({ type: 'meal', ...m }) - 1;
-      const chip = m.pending ? '<span class="chip">PC 반영 대기</span>' : m.eaten ? '' : '<span class="chip">예정</span>';
+      const chip = m.pending ? '<span class="wait" title="PC 반영 대기"></span>' : m.eaten ? '' : '<span class="chip">예정</span>';
       return `<div class="row-item ${m.eaten ? 'eaten' : 'planned'}" data-h="${idx}">
         <button class="check" data-eat="${idx}" aria-label="먹었어요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
         <div class="grow"><div class="name">${esc(m.name)}${chip}</div></div><span class="k">${fmt(m.kcal)} kcal</span></div>`;
@@ -1157,7 +1160,7 @@ function renderHealth() {
     const idx = shownHealth.push({ type: 'workout', ...w }) - 1;
     const [, label, , icon] = exOf(w.kind);
     return `<div class="row-item" data-h="${idx}"><span class="ico">${icon}</span>
-      <div class="grow"><div class="name">${esc(label)}${w.pending ? '<span class="chip">PC 반영 대기</span>' : ''}</div>${w.note ? `<div class="k">${esc(w.note)}</div>` : ''}</div>
+      <div class="grow"><div class="name">${esc(label)}${w.pending ? '<span class="wait" title="PC 반영 대기"></span>' : ''}</div>${w.note ? `<div class="k">${esc(w.note)}</div>` : ''}</div>
       <span class="k">${w.minutes}분 · ${fmt(w.kcal)} kcal</span></div>`;
   }).join('') : '<div class="row-item" data-addworkout="1"><span class="k">+ 운동 추가</span></div>';
   html += '</div></div>';
@@ -1279,7 +1282,7 @@ function renderMoney() {
     const [, label, icon, out] = catOf(x.category);
     const inc = x.kind === 'income';
     const sub = [x.note ? label : '', out ? '통계 제외' : ''].filter(Boolean).join(' · ');
-    html += `<div class="row-item" data-m="${idx}"><span class="ico">${icon}</span><div class="grow"><div class="name">${esc(x.note || label)}${x.pending ? '<span class="chip">PC 반영 대기</span>' : ''}</div>${sub ? `<div class="k">${sub}</div>` : ''}</div><span class="amt ${inc ? 'in' : ''}" ${out ? 'style="color:var(--faint)"' : ''}>${inc ? '+' : '−'}${money(x.amount)}</span></div>`;
+    html += `<div class="row-item" data-m="${idx}"><span class="ico">${icon}</span><div class="grow"><div class="name">${esc(x.note || label)}${x.pending ? '<span class="wait" title="PC 반영 대기"></span>' : ''}</div>${sub ? `<div class="k">${sub}</div>` : ''}</div><span class="amt ${inc ? 'in' : ''}" ${out ? 'style="color:var(--faint)"' : ''}>${inc ? '+' : '−'}${money(x.amount)}</span></div>`;
   }
   if (day) html += '</div></div>';
   if (!list.length) html += '<div class="empty">이 달 기록이 없어요. + 로 추가할 수 있어요.</div>';
@@ -1305,7 +1308,7 @@ function renderNotes() {
   const list = allNotes();
   let html = `<div class="memo-add"><input id="memo-input" class="input" placeholder="한 줄 메모" maxlength="500" enterkeyhint="done" autocomplete="off" /><button class="btn" id="memo-add" type="button">추가</button></div>`;
   html += list.length
-    ? '<div class="card">' + list.map((n) => `<div class="memo"><span class="t">${esc(n.text)}${n.pending ? '<span class="chip">PC 반영 대기</span>' : ''}</span>${typeof n.id === 'number' ? `<button class="x ${armedNote === n.id ? 'armed' : ''}" data-delnote="${n.id}" aria-label="삭제">${armedNote === n.id ? '삭제' : '×'}</button>` : ''}</div>`).join('') + '</div>'
+    ? '<div class="card">' + list.map((n) => `<div class="memo"><span class="t">${esc(n.text)}${n.pending ? '<span class="wait" title="PC 반영 대기"></span>' : ''}</span>${typeof n.id === 'number' ? `<button class="x ${armedNote === n.id ? 'armed' : ''}" data-delnote="${n.id}" aria-label="삭제">${armedNote === n.id ? '삭제' : '×'}</button>` : ''}</div>`).join('') + '</div>'
     : '<div class="empty">메모가 없어요</div>';
   el.innerHTML = html;
   $('#memo-input').value = keep;
@@ -1341,7 +1344,7 @@ function todoRow(t, g, today, sub = false, extra = {}) {
     const date = parseYmd(t.due);
     due = `<div class="due ${late ? 'late' : ''}">${t.due === today ? '오늘' : `${date.getMonth() + 1}/${date.getDate()}`}${t.due_time ? ' ' + t.due_time : ''}${late ? ' · 지남' : ''}</div>`;
   }
-  const chip = t.error ? '<span class="chip err">실패</span>' : t.pending ? '<span class="chip">PC 반영 대기</span>' : '';
+  const chip = t.error ? '<span class="chip err">실패</span>' : t.pending ? '<span class="wait" title="PC 반영 대기"></span>' : '';
   const checkable = typeof t.id === 'number';
   return `<div class="todo ${t.done ? 'done' : ''} ${sub ? 'sub' : ''}">
     <button class="check" ${checkable ? `data-todo="${t.id}" data-done="${t.done ? 1 : 0}"` : 'disabled'} aria-label="완료"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
@@ -1535,7 +1538,11 @@ $('#p-money').addEventListener('click', (e) => {
   }
 });
 
-$('#b-refresh').onclick = () => load();
+$('#b-refresh').onclick = async () => {
+  await load();
+  const n = pending().filter((r) => !r.applied_at).length;
+  if (n) toast(`PC 반영 대기 ${n}건`);
+};
 $('#b-menu').onclick = (e) => { e.stopPropagation(); $('#menu').hidden = !$('#menu').hidden; };
 document.addEventListener('click', (e) => { if (!e.target.closest('#menu')) $('#menu').hidden = true; });
 $('#m-past').onclick = () => { showPast = true; goTab('events'); };
