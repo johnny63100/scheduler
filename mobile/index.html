@@ -353,6 +353,7 @@
   #b-refresh { position: relative; }
   .wait-badge { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
   .wait { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border: 1.5px solid var(--faint); border-radius: 50%; vertical-align: middle; }
+  .todo .x.wdrop { margin-left: 4px; font-size: 16px; }
 </style>
 </head>
 <body>
@@ -857,7 +858,7 @@ function healthList(key, saveKind, deleteKind, source = snapshot?.health) {
     else if (r.kind === saveKind) {
       const item = { ...p, pending: !r.applied_at };
       if (p.id) list = list.map((x) => (x.id === p.id ? item : x));
-      else list.push({ ...item, id: 'p' + r.id });
+      else list.push({ ...item, id: 'p' + r.id, inboxId: r.applied_at ? null : r.id });
     }
   }
   return list;
@@ -1029,7 +1030,7 @@ function todoList() {
   for (const r of pending()) {
     if (r.kind !== 'add_todo' || r.applied_at) continue;
     const p = r.payload;
-    list.push({ id: 'p' + r.id, group_id: p.group_id ?? null, parent_id: p.parent_id ?? null, kind: p.parent_id ? 'task' : p.kind || 'task', title: p.title, done: false, due: p.due || null, due_time: p.due_time || null, pending: true, error: r.error });
+    list.push({ id: 'p' + r.id, group_id: p.group_id ?? null, parent_id: p.parent_id ?? null, kind: p.parent_id ? 'task' : p.kind || 'task', title: p.title, done: false, due: p.due || null, due_time: p.due_time || null, pending: true, error: r.error, inboxId: r.id, payload: p });
   }
   return list;
 }
@@ -1316,7 +1317,7 @@ function allNotes() {
   for (const r of pending()) {
     if (r.error) continue;
     if (r.kind === 'delete_sticky') list = list.filter((n) => n.id !== r.payload.id);
-    else if (r.kind === 'add_sticky') list.unshift({ id: 'p' + r.id, text: r.payload.text, pending: !r.applied_at });
+    else if (r.kind === 'add_sticky') list.unshift({ id: 'p' + r.id, text: r.payload.text, pending: !r.applied_at, inboxId: r.applied_at ? null : r.id });
   }
   return list;
 }
@@ -1329,7 +1330,7 @@ function renderNotes() {
   const list = allNotes();
   let html = `<div class="memo-add"><input id="memo-input" class="input" placeholder="한 줄 메모" maxlength="500" enterkeyhint="done" autocomplete="off" /><button class="btn" id="memo-add" type="button">추가</button></div>`;
   html += list.length
-    ? '<div class="card">' + list.map((n) => `<div class="memo"><span class="t">${esc(n.text)}${n.pending ? '<span class="wait" title="PC 반영 대기"></span>' : ''}</span>${typeof n.id === 'number' ? `<button class="x ${armedNote === n.id ? 'armed' : ''}" data-delnote="${n.id}" aria-label="삭제">${armedNote === n.id ? '삭제' : '×'}</button>` : ''}</div>`).join('') + '</div>'
+    ? '<div class="card">' + list.map((n) => `<div class="memo"><span class="t">${esc(n.text)}${n.pending ? '<span class="wait" title="PC 반영 대기"></span>' : ''}</span>${typeof n.id === 'number' ? `<button class="x ${armedNote === n.id ? 'armed' : ''}" data-delnote="${n.id}" aria-label="삭제">${armedNote === n.id ? '삭제' : '×'}</button>` : n.inboxId ? `<button class="x" data-wnote="${n.inboxId}" aria-label="취소">×</button>` : ''}</div>`).join('') + '</div>'
     : '<div class="empty">메모가 없어요</div>';
   el.innerHTML = html;
   $('#memo-input').value = keep;
@@ -1346,6 +1347,8 @@ async function addNote() {
 
 $('#p-notes').addEventListener('click', async (e) => {
   if (e.target.closest('#memo-add')) return addNote();
+  const wn = e.target.closest('[data-wnote]');
+  if (wn) return dropWaiting(Number(wn.dataset.wnote));
   const del = e.target.closest('[data-delnote]');
   if (!del) { if (armedNote !== null) { armedNote = null; renderNotes(); } return; }
   const id = Number(del.dataset.delnote);
@@ -1367,9 +1370,10 @@ function todoRow(t, g, today, sub = false, extra = {}) {
   }
   const chip = t.error ? '<span class="chip err">실패</span>' : t.pending ? '<span class="wait" title="PC 반영 대기"></span>' : '';
   const checkable = typeof t.id === 'number';
-  return `<div class="todo ${t.done ? 'done' : ''} ${sub ? 'sub' : ''}">
+  const waiting = !checkable && t.inboxId && !t.error;
+  return `<div class="todo ${t.done ? 'done' : ''} ${sub ? 'sub' : ''}" ${waiting ? `data-wtodo="${t.inboxId}"` : ''}>
     <button class="check" ${checkable ? `data-todo="${t.id}" data-done="${t.done ? 1 : 0}"` : 'disabled'} aria-label="완료"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-    <div class="tb"><div class="title">${esc(t.title)}${chip}</div>${due}${extra.sub ? `<div class="due">${esc(extra.sub)}</div>` : ''}</div>${extra.time ? `<span class="ttime">${extra.time}</span>` : ''}${extra.tag ? `<span class="rtag">${extra.tag}</span>` : ''}${extra.dot != null ? `<i class="gdot" style="background:${hex(extra.dot)}"></i>` : ''}</div>`;
+    <div class="tb"><div class="title">${esc(t.title)}${chip}${waiting ? `<button class="x wdrop" data-wdrop="${t.inboxId}" aria-label="취소">×</button>` : ''}</div>${due}${extra.sub ? `<div class="due">${esc(extra.sub)}</div>` : ''}</div>${extra.time ? `<span class="ttime">${extra.time}</span>` : ''}${extra.tag ? `<span class="rtag">${extra.tag}</span>` : ''}${extra.dot != null ? `<i class="gdot" style="background:${hex(extra.dot)}"></i>` : ''}</div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1494,6 +1498,27 @@ $('#p-events').addEventListener('click', (e) => {
 $('#p-todos').addEventListener('click', async (e) => {
   const tv = e.target.closest('[data-tv]');
   if (tv) { todoView = tv.dataset.tv; window.scrollTo({ top: 0 }); return renderTodos(); }
+  const wdrop = e.target.closest('[data-wdrop]');
+  if (wdrop) {
+    if (!confirm('아직 PC로 안 간 할 일 · 취소?')) return;
+    return dropWaiting(Number(wdrop.dataset.wdrop));
+  }
+  const wtodo = e.target.closest('[data-wtodo]');
+  if (wtodo) {
+    const row = inbox.find((r) => r.id === Number(wtodo.dataset.wtodo));
+    if (!row) return;
+    const p = row.payload;
+    const parent = p.parent_id ? todoList().find((t) => t.id === p.parent_id) : null;
+    openTodoSheet(p.kind || 'task', parent);
+    const f = $('#f-todo');
+    f.title.value = p.title; f.due.value = p.due || ''; f.due_time.value = p.due_time || '';
+    if (p.group_id) f.group_id.value = String(p.group_id);
+    editingTodoRow = row.id;
+    $('#kind-seg').hidden = true;
+    $('#tkind-seg').hidden = true;
+    $('#t-submit').textContent = '수정';
+    return;
+  }
   const step = e.target.closest('[data-step]');
   if (step) {
     const g = todoList().find((t) => String(t.id) === step.dataset.step);
@@ -1529,7 +1554,7 @@ $('#p-health').addEventListener('click', async (e) => {
   const row = e.target.closest('[data-h]');
   if (row) {
     const item = shownHealth[Number(row.dataset.h)];
-    if (typeof item.id !== 'number') return toast('PC에 반영된 뒤에 바꿀 수 있어요');
+    if (typeof item.id !== 'number' && !item.inboxId) return toast('PC에 반영된 뒤에 바꿀 수 있어요');
     return openHealthSheet(item.type, item);
   }
   const addMeal = e.target.closest('[data-addmeal]');
@@ -1554,7 +1579,7 @@ $('#p-money').addEventListener('click', (e) => {
   const row = e.target.closest('[data-m]');
   if (row) {
     const x = shownMoney[Number(row.dataset.m)];
-    if (typeof x.id !== 'number') return toast('PC에 반영된 뒤에 바꿀 수 있어요');
+    if (typeof x.id !== 'number' && !x.inboxId) return toast('PC에 반영된 뒤에 바꿀 수 있어요');
     openMoneySheet(x.kind, x);
   }
 });
@@ -1651,12 +1676,13 @@ $('#f-money').onsubmit = async (e) => {
   const f = e.target;
   const amount = Number(amountInput.value.replace(/,/g, ''));
   if (!(amount > 0)) return toast('금액을 입력해 주세요');
-  const payload = { id: editingMoney?.id ?? 0, amount, category: moneyCat, date: f.date.value, note: f.note.value.trim(), kind: kind === 'income' ? 'income' : 'expense' };
-  const ok = await send('save_expense', payload);
+  const payload = { id: typeof editingMoney?.id === 'number' ? editingMoney.id : 0, amount, category: moneyCat, date: f.date.value, note: f.note.value.trim(), kind: kind === 'income' ? 'income' : 'expense' };
+  const ok = editingMoney?.inboxId ? await editWaiting(editingMoney.inboxId, payload) : await send('save_expense', payload);
   if (ok) { moneyMonth = payload.date.slice(0, 7); closeSheet(); toast(editingMoney ? '수정 내용을 보냈어요' : '가계부에 보냈어요'); }
 };
 $('#money-delete').onclick = async () => {
   if (!editingMoney || !confirm('이 기록을 삭제할까요?')) return;
+  if (editingMoney.inboxId) { if (await dropWaiting(editingMoney.inboxId)) { closeSheet(); toast('취소함'); } return; }
   if (await send('delete_expense', { id: editingMoney.id, title: editingMoney.note || catOf(editingMoney.category)[1] })) { closeSheet(); toast('삭제 요청을 보냈어요'); }
 };
 
@@ -1765,8 +1791,8 @@ $('#f-meal').onsubmit = async (e) => {
   const name = f.name.value.trim();
   if (!name) return;
   const kcal = Math.max(0, Math.min(20000, Math.round(Number(f.kcal.value) || 0)));
-  const payload = { id: editingHealth?.id ?? 0, date: f.date.value, slot: mealSlot, name, kcal, eaten: f.eaten.checked };
-  const ok = await send('save_meal', payload);
+  const payload = { id: typeof editingHealth?.id === 'number' ? editingHealth.id : 0, date: f.date.value, slot: mealSlot, name, kcal, eaten: f.eaten.checked };
+  const ok = editingHealth?.inboxId ? await editWaiting(editingHealth.inboxId, payload) : await send('save_meal', payload);
   if (ok) { healthDay = payload.date; closeSheet(); toast(editingHealth ? '수정 내용을 보냈어요' : '식사를 보냈어요'); }
 };
 $('#f-workout').onsubmit = async (e) => {
@@ -1774,16 +1800,18 @@ $('#f-workout').onsubmit = async (e) => {
   const f = e.target;
   const minutes = Math.round(Number(f.minutes.value) || 0);
   if (minutes < 1 || minutes > 1440) return toast('운동 시간을 확인해 주세요');
-  const payload = { id: editingHealth?.id ?? 0, date: f.date.value, kind: f.kind.value, minutes, kcal: Math.max(0, Math.min(20000, Math.round(Number(f.kcal.value) || 0))), note: f.note.value.trim() };
-  const ok = await send('save_workout', payload);
+  const payload = { id: typeof editingHealth?.id === 'number' ? editingHealth.id : 0, date: f.date.value, kind: f.kind.value, minutes, kcal: Math.max(0, Math.min(20000, Math.round(Number(f.kcal.value) || 0))), note: f.note.value.trim() };
+  const ok = editingHealth?.inboxId ? await editWaiting(editingHealth.inboxId, payload) : await send('save_workout', payload);
   if (ok) { healthDay = payload.date; closeSheet(); toast(editingHealth ? '수정 내용을 보냈어요' : '운동을 보냈어요'); }
 };
 $('#meal-delete').onclick = async () => {
   if (!editingHealth || !confirm('이 식사를 삭제할까요?')) return;
+  if (editingHealth.inboxId) { if (await dropWaiting(editingHealth.inboxId)) { closeSheet(); toast('취소함'); } return; }
   if (await send('delete_meal', { id: editingHealth.id, title: editingHealth.name })) { closeSheet(); toast('삭제 요청을 보냈어요'); }
 };
 $('#workout-delete').onclick = async () => {
   if (!editingHealth || !confirm('이 운동 기록을 삭제할까요?')) return;
+  if (editingHealth.inboxId) { if (await dropWaiting(editingHealth.inboxId)) { closeSheet(); toast('취소함'); } return; }
   if (await send('delete_workout', { id: editingHealth.id, title: exOf(editingHealth.kind)[1] })) { closeSheet(); toast('삭제 요청을 보냈어요'); }
 };
 
@@ -1796,7 +1824,7 @@ function openSheet(ev = null) {
   showKinds(['event', 'todo']);
   const f = $('#f-event');
   f.reset();
-  editing = ev ? { id: ev.id, occurrence: ev.occurrence ?? null, repeats: !!ev.repeats } : null;
+  editing = ev ? { id: ev.id, occurrence: ev.occurrence ?? null, repeats: !!ev.repeats, inboxId: ev.inboxId ?? null } : null;
   $('#kind-seg').hidden = !!ev;
   $('#sheet-title').hidden = !ev;
   $('#ev-delete').hidden = !ev;
@@ -1903,8 +1931,9 @@ $('#ev-delete').onclick = async () => {
 
 // Kind of todo being added: a task, a goal, a pin, or (with a parent) a goal's step.
 let tkind = 'task', tparent = null;
+let editingTodoRow = null;   // a waiting add_todo request being rewritten
 function setTodoKind(k, parent = null) {
-  tkind = k; tparent = parent;
+  tkind = k; tparent = parent; editingTodoRow = null;
   document.querySelectorAll('#tkind-seg button').forEach((b) => b.classList.toggle('on', b.dataset.tkind === k));
   $('#tkind-seg').hidden = !!parent;
   $('#t-parent').hidden = !parent;
@@ -1931,7 +1960,8 @@ $('#f-todo').onsubmit = async (e) => {
     due, due_time: due && tkind === 'task' && f.due_time.value ? f.due_time.value : null,
   };
   f.querySelector('[type=submit]').disabled = true;
-  const ok = await send('add_todo', payload);
+  const ok = editingTodoRow ? await editWaiting(editingTodoRow, payload) : await send('add_todo', payload);
+  if (ok) editingTodoRow = null;
   f.querySelector('[type=submit]').disabled = false;
   if (ok) { closeSheet(); toast('보냄'); }
 };
