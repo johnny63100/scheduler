@@ -72,6 +72,26 @@ pub fn set_setting(state: State<AppState>, key: String, value: String) -> CmdRes
 
 // ---- fixed expenses ------------------------------------------------------------
 
+/// Card installment plans (see installments.rs).
+#[tauri::command]
+pub fn installments(state: State<AppState>) -> CmdResult<Vec<crate::installments::Installment>> {
+    let db = state.db.lock().map_err(|e| e.to_string())?;
+    Ok(crate::installments::list(&db))
+}
+
+/// Adds an installment plan and records the payments already due. Returns its id.
+#[tauri::command]
+pub fn add_installment(state: State<AppState>, plan: crate::installments::Installment) -> CmdResult<String> {
+    let db = state.db.lock().map_err(|e| e.to_string())?;
+    crate::installments::add(&db, plan, chrono::Local::now().date_naive())
+}
+
+#[tauri::command]
+pub fn remove_installment(state: State<AppState>, id: String) -> CmdResult<()> {
+    let db = state.db.lock().map_err(|e| e.to_string())?;
+    crate::installments::remove(&db, &id)
+}
+
 /// Ticks off a fixed expense for a month ("YYYY-MM"), recording it in the money book.
 #[tauri::command]
 pub fn pay_fixed(state: State<AppState>, id: String, month: String) -> CmdResult<i64> {

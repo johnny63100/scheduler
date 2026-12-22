@@ -249,28 +249,10 @@ function parseBudgets(raw: string | null): Record<string, number> {
 }
 
 /** A payment due every month, or once a year when `month` (1–12) is set. */
-/** `start` ("YYYY-MM") and `count` together make it an installment, due for `count` months from `start`. */
-export type FixedExpense = { id: string; name: string; amount: number; category: string; day: number; month?: number; start?: string; count?: number };
-
-const monthIndex = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1;
-export const isInstallment = (f: FixedExpense) => !!f.start && !!f.count;
-
-/** For an installment, which payment falls in `month` ("YYYY-MM[-DD]"), 1-based; null otherwise. */
-export function installmentNo(f: FixedExpense, month: string): number | null {
-  if (!f.start || !f.count) return null;
-  const n = monthIndex(month) - monthIndex(f.start) + 1;
-  return n >= 1 && n <= f.count ? n : null;
-}
-
-/** "YYYY-MM" of an installment's last payment. */
-export function installmentEnd(f: FixedExpense): string {
-  const i = monthIndex(f.start ?? '') + (f.count ?? 1) - 1;
-  return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
-}
+export type FixedExpense = { id: string; name: string; amount: number; category: string; day: number; month?: number };
 
 /** Whether a fixed expense is due in `month` ("YYYY-MM-DD" or "YYYY-MM"). */
-export const fixedDueIn = (f: FixedExpense, month: string) =>
-  isInstallment(f) ? installmentNo(f, month) !== null : !f.month || f.month === Number(month.slice(5, 7));
+export const fixedDueIn = (f: FixedExpense, month: string) => !f.month || f.month === Number(month.slice(5, 7));
 
 function parseJson<T>(raw: string | null, fallback: T): T {
   try {
@@ -347,3 +329,31 @@ export function fmtMoneyShort(amount: number, currency = expenseSettings.currenc
 
 export const currencySymbol = (currency = expenseSettings.currency || 'USD') =>
   new Intl.NumberFormat(intlLocale(), { style: 'currency', currency }).formatToParts(0).find((p) => p.type === 'currency')?.value ?? currency;
+
+// ---- Card installments ------------------------------------------------------
+
+/** The card payment day every installment is paid on (src-tauri/src/installments.rs). */
+export const INSTALLMENT_DAY = 26;
+
+export interface InstallmentPayment {
+  no: number;
+  month: string;
+  date: string;
+  amount: number;
+}
+
+/** Monthly payments of a plan, split like the PC app does: whole currency units, the first takes the rest. */
+export function installmentPayments(p: { total: number; months: number; bought: string }): InstallmentPayment[] {
+  const unit = ['KRW', 'JPY'].includes(expenseSettings.currency || 'KRW') ? 1 : 100;
+  const n = Math.max(1, Math.round(p.months));
+  const cents = Math.round(p.total * unit);
+  const each = Math.floor(cents / n);
+  const first = cents - each * (n - 1);
+  const [by, bm] = p.bought.split('-').map(Number);
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(by, bm - 1 + i + 1, 1);
+    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    return { no: i + 1, month, date: `${month}-${String(Math.min(INSTALLMENT_DAY, last)).padStart(2, '0')}`, amount: (i === 0 ? first : each) / unit };
+  });
+}

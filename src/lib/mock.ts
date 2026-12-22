@@ -2,7 +2,7 @@
 // Loaded from main.ts only when `import.meta.env.DEV` and Tauri is absent.
 // Supports `?page=todos&theme=dark` to open a specific page.
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
-import type { Routine, Activity, Bookmark, BookmarkFolder, CalEvent, DDay, Commission, CommissionClient, DiaryEntry, Expense, Meal, Memo, MemoGroup, Workout, PomodoroSession, Tag, Todo, TodoGroup, TrpgEntry, Book } from './api';
+import type { Routine, Activity, Bookmark, BookmarkFolder, CalEvent, DDay, Commission, CommissionClient, DiaryEntry, Expense, Installment, Meal, Memo, MemoGroup, Workout, PomodoroSession, Tag, Todo, TodoGroup, TrpgEntry, Book } from './api';
 import { addDays, addMinutes, addMonths, dayStartTs, diffDays, eventSpan, parseYmd, timeOf, today, toDateTime } from './dates';
 
 /** Mirrors src-tauri/src/recurrence.rs (dev preview only). */
@@ -231,12 +231,17 @@ export function installMock() {
     book(3007, 'Klara and the Sun', 'Kazuo Ishiguro', 'want'),
   ];
   const ym = (months: number) => { const d = new Date(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 1 + months, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  // A card installment bought two months ago: its two payments so far are in the money book.
+  const installments: Installment[] = [{ id: 'imac', name: '맥북', total: 1800000, months: 12, category: 'shopping', bought: `${ym(-2)}-03`, posted: { [ym(-1)]: 990001, [ym(0)]: 990002 } }];
+  expenses.push(
+    { id: 990001, amount: 150000, category: 'shopping', date: `${ym(-1)}-26`, note: '맥북 할부 (1/12)', kind: 'expense' },
+    { id: 990002, amount: 150000, category: 'shopping', date: `${ym(0)}-26`, note: '맥북 할부 (2/12)', kind: 'expense' },
+  );
   const settings: Record<string, string> = {
     'expense.currency': 'KRW', 'expense.budget': '1200000',
     'expense.fixed': JSON.stringify([
       { id: 'fnet', name: '넷플릭스', amount: 13500, category: 'bills', day: 5 },
       { id: 'fphone', name: '휴대폰 요금', amount: 55000, category: 'bills', day: 25 },
-      { id: 'fmac', name: '맥북 할부', amount: 150000, category: 'shopping', day: 15, start: ym(-2), count: 12 },
     ]),
   };
   const previewLocale = new URLSearchParams(location.search).get('locale');
@@ -405,12 +410,15 @@ export function installMock() {
         if (a.expense.id) { Object.assign(expenses.find((e) => e.id === a.expense.id)!, a.expense); return a.expense.id; }
         expenses.push({ ...a.expense, id: nextId }); return nextId++;
       }
+      case 'installments': return installments;
+      case 'add_installment': { const id = `i${nextId++}`; installments.push({ ...a.plan, id, posted: {} }); return id; }
+      case 'remove_installment': { const i = installments.findIndex((p) => p.id === a.id); if (i >= 0) installments.splice(i, 1); return null; }
       case 'pay_fixed': {
-        const f = (JSON.parse(settings['expense.fixed'] || '[]') as { id: string; name: string; amount: number; category: string; day: number; start?: string; count?: number }[]).find((x) => x.id === a.id);
+        const f = (JSON.parse(settings['expense.fixed'] || '[]') as { id: string; name: string; amount: number; category: string; day: number }[]).find((x) => x.id === a.id);
         if (!f) throw 'not found';
         const id = nextId++;
         const last = new Date(Number(a.month.slice(0, 4)), Number(a.month.slice(5, 7)), 0).getDate();
-        expenses.push({ id, amount: f.amount, category: f.category, date: `${a.month}-${String(Math.min(f.day, last)).padStart(2, '0')}`, note: f.start && f.count ? `${f.name} (${(Number(a.month.slice(0, 4)) - Number(f.start.slice(0, 4))) * 12 + Number(a.month.slice(5, 7)) - Number(f.start.slice(5, 7)) + 1}/${f.count})` : f.name, kind: 'expense' });
+        expenses.push({ id, amount: f.amount, category: f.category, date: `${a.month}-${String(Math.min(f.day, last)).padStart(2, '0')}`, note: f.name, kind: 'expense' });
         const paid = JSON.parse(settings['expense.fixedPaid'] || '{}');
         (paid[a.month] ??= {})[a.id] = id;
         settings['expense.fixedPaid'] = JSON.stringify(paid);

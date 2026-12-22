@@ -224,6 +224,18 @@ export interface CommissionClient {
   memo: string;
 }
 
+/** A card purchase paid over `months` months, on the 26th from the month after `bought` (see installments.rs). */
+export interface Installment {
+  id: string;
+  name: string;
+  total: number;
+  months: number;
+  category: string;
+  bought: DateStr;
+  /** Payments already recorded: "YYYY-MM" -> expense id. */
+  posted?: Record<string, number>;
+}
+
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 
 export interface Meal {
@@ -497,6 +509,9 @@ export const api = {
   deleteBook: (id: number) => invoke<Book | null>('delete_book', { id }),
 
   payFixed: (id: string, month: string) => invoke<number>('pay_fixed', { id, month }),
+  installments: () => invoke<Installment[]>('installments'),
+  addInstallment: (plan: Installment) => invoke<string>('add_installment', { plan }),
+  removeInstallment: (id: string) => invoke<void>('remove_installment', { id }),
   unpayFixed: (id: string, month: string) => invoke<void>('unpay_fixed', { id, month }),
   stickies: () => invoke<Sticky[]>('stickies'),
   addSticky: (text: string, color: number) => invoke<number>('add_sticky', { text, color }),

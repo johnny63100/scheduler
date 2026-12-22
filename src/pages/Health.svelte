@@ -39,6 +39,8 @@
   /** Grams as typed; '' = not entered. */
   let foodMacros = $state<Record<MacroKey, string>>({ carbs: '', protein: '', fat: '' });
   let foodInput: HTMLInputElement;
+  /** The recent-foods dropdown resets after each pick. */
+  let recentPick = $state('');
 
   /** "탄 80g · 단 35g · 지 28g": only the values that were entered. */
   const macroLine = (m: Macros) =>
@@ -174,15 +176,17 @@
     })),
   );
 
+  /** The 5 foods eaten most recently, once each, with their latest calories and grams. */
   const recent = $derived.by(() => {
-    const byName = new Map<string, { name: string; kcal: number; count: number } & Macros>();
+    const byName = new Map<string, { name: string; kcal: number } & Macros>();
+    // History is oldest first: re-adding a name moves it to the end, so the latest wins.
     for (const m of history) {
+      if (!m.eaten || m.date > today()) continue;
       const key = m.name.trim().toLowerCase();
-      const seen = byName.get(key);
-      // History is oldest first, so the latest calorie value wins.
-      byName.set(key, { name: m.name, kcal: m.kcal, carbs: m.carbs, protein: m.protein, fat: m.fat, count: (seen?.count ?? 0) + 1 });
+      byName.delete(key);
+      byName.set(key, { name: m.name, kcal: m.kcal, carbs: m.carbs, protein: m.protein, fat: m.fat });
     }
-    return [...byName.values()].sort((a, b) => b.count - a.count).slice(0, 6);
+    return [...byName.values()].reverse().slice(0, 5);
   });
 
   const exEstimate = $derived(estimateBurn(exKind, Number(exMinutes) || 0));
@@ -469,13 +473,14 @@
           </div>
         {/if}
         {#if recent.length}
-          <div class="recent">
-            <span class="faint small">{t('hl.recent')}</span>
-            {#each recent as r (r.name)}
-              <button class="recent-chip" onclick={() => pickRecent(r)}>
-                <span class="truncate">{r.name}</span><span class="faint tabular">{fmtNum(r.kcal)}</span>
-              </button>
-            {/each}
+          <div class="recent-pick">
+            <Select
+              bind:value={recentPick}
+              options={recent.map((r, i) => ({ value: String(i), label: `${r.name} · ${fmtNum(r.kcal)} kcal` }))}
+              placeholder={t('hl.recentPick')}
+              label={t('hl.recentPick')}
+              onchange={(v) => { const r = recent[Number(v)]; if (r) pickRecent(r); recentPick = ''; }}
+            />
           </div>
         {/if}
       </div>
@@ -1002,6 +1007,9 @@
   }
   .macros {
     flex-wrap: nowrap;
+  }
+  .recent-pick {
+    max-width: 320px;
   }
   .macro-field {
     flex: 1;

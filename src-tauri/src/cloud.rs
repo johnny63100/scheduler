@@ -176,6 +176,11 @@ fn run(app: AppHandle, db: Db, rx: Receiver<()>) {
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }
+        // A new month may have started while the app is open: record its installment payments.
+        if crate::installments::post_due(&w.db, chrono::Local::now().date_naive()).unwrap_or(0) > 0 {
+            let _ = w.app.emit(DATA_EVENT, json!({ "from": FROM_CLOUD }));
+            w.dirty = true;
+        }
         match w.cycle() {
             Ok(()) => {}
             Err(e) => {
@@ -377,6 +382,8 @@ fn snapshot(db: &Db) -> db::DbResult<Value> {
         "budget": db.setting("expense.budget")?.and_then(|b| b.parse::<f64>().ok()).filter(|b| *b > 0.0),
         // Fixed monthly payments and which were ticked off (this month and last).
         "fixed": crate::fixed::list(db),
+        // Card installments: each plan with the payments already recorded ("YYYY-MM" -> expense id).
+        "installments": crate::installments::list(db),
         // "category" (grouped by category, in the PC's order) or "date" (by due day).
         "fixed_sort": db.setting("expense.fixedSort")?.unwrap_or_else(|| "category".into()),
         "fixed_paid": crate::fixed::paid(db)
@@ -706,9 +713,9 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
             let r: FixedMonth = parse(&item.payload)?;
             if item.kind == "pay_fixed" { crate::fixed::pay(db, &r.id, &r.month).map(|_| ()) } else { crate::fixed::unpay(db, &r.id, &r.month) }
         }
-        "save_fixed" => {
-            let f: crate::fixed::Fixed = parse(&item.payload)?;
-            crate::fixed::save(db, f).map(|_| ())
+        "add_installment" => {
+            let plan: crate::installments::Installment = parse(&item.payload)?;
+            crate::installments::add(db, plan, chrono::Local::now().date_naive()).map(|_| ())
         }
         "delete_expense" => {
             let r: ById = parse(&item.payload)?;
@@ -1004,8 +1011,9 @@ mod tests {
         assert!(db.expenses_between(NaiveDate::from_ymd_opt(2026, 11, 1).unwrap(), NaiveDate::from_ymd_opt(2026, 11, 30).unwrap()).unwrap().is_empty());
         assert!(crate::fixed::paid(&db).get("2026-11").is_none());
         assert!(apply(&db, &item("pay_fixed", json!({ "id": "gone", "month": "2026-11" }))).is_err());
-        apply(&db, &item("save_fixed", json!({ "id": "", "name": "맥북", "amount": 150000, "category": "shopping", "day": 15, "start": "2026-11", "count": 12 }))).unwrap();
-        let list = snapshot(&db).unwrap()["money"]["fixed"].clone();
-        assert_eq!((list[1]["name"].as_str(), list[1]["count"].as_u64()), (Some("맥북"), Some(12)));
+        apply(&db, &item("add_installment", json!({ "id": "", "name": "맥북", "total": 1800000, "months": 12, "category": "shopping", "bought": "2026-12-22" }))).unwrap();
+        let plan = snapshot(&db).unwrap()["money"]["installments"][0].clone();
+        assert_eq!((plan["name"].as_str(), plan["months"].as_u64()), (Some("맥북"), Some(12)));
+        assert!(apply(&db, &item("add_installment", json!({ "id": "", "name": "x", "total": 1000, "months": 1, "category": "shopping", "bought": "2026-12-22" }))).is_err());
     }
 }

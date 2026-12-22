@@ -11,6 +11,7 @@ mod expenses;
 mod fixed;
 mod health;
 mod images;
+mod installments;
 mod panel;
 mod reading;
 mod recurrence;
@@ -90,6 +91,10 @@ fn main() {
             }
             let db_path = dir.join(backup::DB_FILE);
             let db = db::Db::open(&db_path)?;
+            // Card installments: record this month's payments if the month has just started.
+            if let Err(e) = installments::post_due(&db, chrono::Local::now().date_naive()) {
+                eprintln!("could not record installments: {e}");
+            }
             let images_dir = dir.join("images");
             // Clean up images left behind by an interrupted edit.
             if let Ok(keep) = db.referenced_images() {
@@ -124,6 +129,9 @@ fn main() {
             panel::set_autostart,
             commands::get_setting,
             commands::pay_fixed,
+            commands::installments,
+            commands::add_installment,
+            commands::remove_installment,
             commands::unpay_fixed,
             commands::stickies,
             commands::add_sticky,

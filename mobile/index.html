@@ -160,6 +160,8 @@
   .row-item + .row-item { border-top: 1px solid var(--surface-2); }
   .row-item .grow { flex: 1; min-width: 0; }
   .row-item .sub { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; margin-top: 1px; }
+  .inst-hint { padding: 10px 2px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .inst-hint small { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin-top: 2px; }
   .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .kcal .macro { display: flex; gap: 14px; margin-top: 10px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .kcal .macro span i { font-style: normal; font-weight: 600; color: var(--muted); margin-right: 4px; }
@@ -510,6 +512,13 @@
     <div class="row2">
       <div class="field"><label>날짜</label><input class="input" type="date" name="date" required /></div>
       <div class="field"><label>메모</label><input class="input" name="note" /></div>
+    </div>
+    <div id="inst-row">
+      <label class="toggle">할부 <input type="checkbox" class="switch" name="inst" /></label>
+      <div class="row2" id="inst-fields" hidden>
+        <div class="field"><label>개월 수</label><input class="input" type="number" name="months" inputmode="numeric" min="2" max="60" placeholder="3" /></div>
+        <div class="field"><label>월 납부</label><div class="inst-hint" id="inst-hint">–</div></div>
+      </div>
     </div>
     <button class="btn" type="submit" id="money-submit">추가</button>
     <button class="btn danger" type="button" id="money-delete" hidden>삭제</button>
@@ -1282,20 +1291,8 @@ function renderMoney() {
   }
   html += '</div>';
   // Fixed monthly payments with a paid tick (set up on the PC).
-  // Yearly payments (f.month) only in their month; installments (start + count) only in their months.
-  const instNo = (f) => {
-    if (!f.start || !f.count) return null;
-    const n = (y - Number(f.start.slice(0, 4))) * 12 + mo - Number(f.start.slice(5, 7)) + 1;
-    return n >= 1 && n <= f.count ? n : null;
-  };
-  const fixed = (m.fixed ?? []).filter((f) => (f.start && f.count ? instNo(f) !== null : !f.month || f.month === mo));
-  const fxTag = (f) => (instNo(f) ? `<span class="chip">할부 ${instNo(f)}/${f.count}회</span>` : f.month ? '<span class="chip">연간</span>' : '');
-  const fxLeft = (f, paid) => {
-    const n = instNo(f);
-    if (!n) return '';
-    const left = f.count - n + (paid ? 0 : 1);
-    return left > 0 ? ` · 남은 ${money(left * f.amount)}` : " · 완납";
-  };
+  // Yearly payments (f.month) only in their month.
+  const fixed = (m.fixed ?? []).filter((f) => !f.month || f.month === mo);
   if (fixed.length) {
     const last = new Date(y, mo, 0).getDate();
     const due = (f) => Math.min(Math.max(1, f.day), last);
@@ -1312,11 +1309,11 @@ function renderMoney() {
     const isNow = moneyMonth === today.slice(0, 7);
     html += `<div class="hblock"><div class="section-h">🔁 고정 지출 <small>${money(paidTotal)} / ${money(total)}</small></div><div class="card">`;
     html += rows.map(({ f, paid, skipped }) => {
-      if (skipped) return `<div class="row-item fx skipped"><span class="check skip" aria-label="이번 달 건너뜀"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><div class="grow"><div class="name">${esc(f.name)}${fxTag(f)}</div><div class="k">${due(f)}일</div></div><span class="amt">${money(f.amount)}</span></div>`;
+      if (skipped) return `<div class="row-item fx skipped"><span class="check skip" aria-label="이번 달 건너뜀"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><div class="grow"><div class="name">${esc(f.name)}${f.month ? '<span class="chip">연간</span>' : ''}</div><div class="k">${due(f)}일</div></div><span class="amt">${money(f.amount)}</span></div>`;
       const late = !paid && ((isNow && due(f) < nowDay) || moneyMonth < today.slice(0, 7));
       const soon = !paid && isNow && !late && due(f) - nowDay <= 3;
       const when = late ? `${due(f)}일 · 미납` : `${due(f)}일`;
-      return `<div class="row-item fx ${paid ? 'eaten' : ''}"><button class="check" data-fx="${esc(f.id)}" data-paid="${paid ? 1 : 0}" aria-label="납부 체크"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><div class="grow"><div class="name">${esc(f.name)}${fxTag(f)}</div><div class="k ${late ? 'late' : soon ? 'soon' : ''}">${when}${fxLeft(f, paid)}</div></div><span class="amt">${money(f.amount)}</span></div>`;
+      return `<div class="row-item fx ${paid ? 'eaten' : ''}"><button class="check" data-fx="${esc(f.id)}" data-paid="${paid ? 1 : 0}" aria-label="납부 체크"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><div class="grow"><div class="name">${esc(f.name)}${f.month ? '<span class="chip">연간</span>' : ''}</div><div class="k ${late ? 'late' : soon ? 'soon' : ''}">${when}</div></div><span class="amt">${money(f.amount)}</span></div>`;
     }).join('');
     // This month's fixed costs per category: one stacked bar in shades of the theme color, then the amounts.
     const sums = new Map();
@@ -1327,6 +1324,18 @@ function renderMoney() {
       html += `<div class="fx-mix"><div class="fx-stack">${parts.map(([, v], i) => `<span style="flex-grow:${v};background:${shade(i)}"></span>`).join('')}</div>`;
       html += parts.map(([c, v], i) => { const [, label, icon] = catOf(c); return `<div class="fx-leg"><i style="background:${shade(i)}"></i><span class="grow">${icon} ${label}</span><b>${money(v)}</b><span class="pct">${Math.round((v / total) * 100)}%</span></div>`; }).join('') + '</div>';
     }
+    html += '</div></div>';
+  }
+  // Card installments still being paid (set up from the PC or this phone).
+  const plans = (m.installments ?? []).map((p) => ({ p, pays: instPayments(p) })).filter(({ p, pays }) => pays.some((x) => !p.posted?.[x.month]));
+  if (plans.length) {
+    html += `<div class="hblock"><div class="section-h">💳 할부</div><div class="card">`;
+    html += plans.map(({ p, pays }) => {
+      const done = pays.filter((x) => p.posted?.[x.month]).length;
+      const left = pays.filter((x) => !p.posted?.[x.month]).reduce((a, x) => a + x.amount, 0);
+      const [, label] = catOf(p.category);
+      return `<div class="row-item"><div class="grow"><div class="name">${esc(p.name)}<span class="chip">${done}/${p.months}회</span></div><div class="k">${label} · 매달 ${INST_DAY}일 · 남은 ${money(left)}</div></div><span class="amt">${money(pays[pays.length - 1].amount)}</span></div>`;
+    }).join('');
     html += '</div></div>';
   }
   let day = '';
@@ -1682,10 +1691,48 @@ function drawCats() {
   if (!cats.some((c) => c[0] === moneyCat)) moneyCat = cats[0][0];
   $('#catgrid').innerHTML = cats.map(([id, label, icon]) => `<button type="button" data-cat="${id}" class="${id === moneyCat ? 'on' : ''}"><span>${icon}</span>${label}</button>`).join('');
   $('#money-submit').textContent = editingMoney ? '저장' : kind === 'income' ? '수입 추가' : '지출 추가';
+  $('#inst-row').hidden = !!editingMoney || kind === 'income';
+  drawInstHint();
 }
+
+// ---- card installments: paid on the 26th, from the month after the purchase (same as the PC)
+const INST_DAY = 26;
+/** Monthly payments of a plan: [{ no, month 'YYYY-MM', date 'YYYY-MM-DD', amount }]. */
+function instPayments(p) {
+  const cur = snapshot?.money?.currency || 'KRW';
+  const unit = ['KRW', 'JPY'].includes(cur) ? 1 : 100;
+  const n = Math.max(1, Number(p.months) || 1);
+  const cents = Math.round(Number(p.total) * unit);
+  const each = Math.floor(cents / n);
+  const first = cents - each * (n - 1);
+  const [by, bm] = String(p.bought).split('-').map(Number);
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(by, bm - 1 + i + 1, 1);
+    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    return { no: i + 1, month, date: `${month}-${String(Math.min(INST_DAY, last)).padStart(2, '0')}`, amount: (i === 0 ? first : each) / unit };
+  });
+}
+function drawInstHint() {
+  const f = $('#f-money');
+  const on = f.inst.checked && !$('#inst-row').hidden;
+  $('#inst-fields').hidden = !on;
+  if (!editingMoney && kind !== 'income') $('#money-submit').textContent = on ? '할부 등록' : '지출 추가';
+  if (!on) return;
+  const total = Number(amountInput.value.replace(/,/g, ''));
+  const months = Math.round(Number(f.months.value));
+  if (!(total > 0) || !(months >= 2 && months <= 60) || !f.date.value) { $('#inst-hint').textContent = '–'; return; }
+  const ps = instPayments({ total, months, bought: f.date.value });
+  const d = parseYmd(ps[0].date);
+  $('#inst-hint').innerHTML = `${money(ps[ps.length - 1].amount)}<small>첫 납부 ${d.getMonth() + 1}월 ${d.getDate()}일</small>`;
+}
+$('#f-money').inst.onchange = drawInstHint;
+$('#f-money').months.oninput = drawInstHint;
+$('#f-money').date.addEventListener('change', drawInstHint);
 $('#catgrid').onclick = (e) => { const b = e.target.closest('[data-cat]'); if (b) { moneyCat = b.dataset.cat; drawCats(); } };
 const amountInput = $('#f-money').amount;
 amountInput.addEventListener('input', () => {
+  drawInstHint();
   const digits = amountInput.value.replace(/[^0-9.]/g, '');
   const [i, d] = digits.split('.');
   amountInput.value = (i ? Number(i).toLocaleString('ko-KR') : '') + (d !== undefined ? '.' + d.slice(0, 2) : '');
@@ -1714,6 +1761,13 @@ $('#f-money').onsubmit = async (e) => {
   const f = e.target;
   const amount = Number(amountInput.value.replace(/,/g, ''));
   if (!(amount > 0)) return toast('금액을 입력해 주세요');
+  if (!editingMoney && kind !== 'income' && f.inst.checked) {
+    const months = Math.round(Number(f.months.value));
+    if (!(months >= 2 && months <= 60)) return toast('할부 개월 수는 2~60');
+    const plan = { id: '', name: f.note.value.trim() || catOf(moneyCat)[1], total: amount, months, category: moneyCat, bought: f.date.value };
+    if (await send('add_installment', plan)) { closeSheet(); toast(`${plan.name} ${months}개월 할부 보냄`); }
+    return;
+  }
   const payload = { id: typeof editingMoney?.id === 'number' ? editingMoney.id : 0, amount, category: moneyCat, date: f.date.value, note: f.note.value.trim(), kind: kind === 'income' ? 'income' : 'expense' };
   const ok = editingMoney?.inboxId ? await editWaiting(editingMoney.inboxId, payload) : await send('save_expense', payload);
   if (ok) { moneyMonth = payload.date.slice(0, 7); closeSheet(); toast(editingMoney ? '수정 내용을 보냈어요' : '가계부에 보냈어요'); }

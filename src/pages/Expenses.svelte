@@ -2,7 +2,7 @@
   import Select from '../components/Select.svelte';
   import { onMount } from 'svelte';
   import {
-    BookOpenCheck, Brush, CalendarDays, ChevronLeft, ChevronRight, CopyPlus, HandCoins, Pencil, PiggyBank, Plus, Scale, Settings2, Shapes, Trash, TrendingDown, TrendingUp, Wallet,
+    BookOpenCheck, Brush, CalendarDays, CreditCard, ChevronLeft, ChevronRight, CopyPlus, HandCoins, Pencil, PiggyBank, Plus, Scale, Settings2, Shapes, Trash, TrendingDown, TrendingUp, Wallet,
   } from '@lucide/svelte';
   import Modal from '../components/Modal.svelte';
   import DateField from '../components/DateField.svelte';
@@ -13,12 +13,12 @@
   import YearReview from '../components/YearReview.svelte';
   import CategoryManager from '../components/CategoryManager.svelte';
   import ConfirmButton from '../components/ConfirmButton.svelte';
-  import { api, type Commission, type Expense, type ExpenseKind } from '../lib/api';
+  import { api, type Commission, type Expense, type ExpenseKind, type Installment } from '../lib/api';
   import { commissionFocus, netPayment } from '../lib/commissions.svelte';
   import { addMonths, fmt, monthStart, parseYmd, range, today } from '../lib/dates';
   import {
     CURRENCIES, categoriesFor, categoryOf, countsInStats, currencySymbol, expenseSettings, fmtMoney, fmtMoneyShort,
-    categoryBudgetTotal, loadExpenseSettings, monthlyBudget, saveExpenseSettings,
+    categoryBudgetTotal, loadExpenseSettings, monthlyBudget, saveExpenseSettings, installmentPayments, INSTALLMENT_DAY,
   } from '../lib/expenses.svelte';
   import { t } from '../lib/i18n.svelte';
   import { openMenu } from '../lib/menu.svelte';
@@ -45,6 +45,35 @@
   }
   let date = $state(today());
   let note = $state('');
+  /** Quick add as a card installment: the amount is the whole price, paid over `instMonths` months. */
+  let instOn = $state(false);
+  let instMonths = $state('3');
+  let plans = $state<Installment[]>([]);
+  let askRemove = $state<string | null>(null);
+  $effect(() => {
+    data.version;
+    api.installments().then((p) => (plans = p)).catch(() => {});
+  });
+  const instPreview = $derived.by(() => {
+    const total = Number(amount), months = Math.round(Number(instMonths));
+    if (!instOn || !(total > 0) || !(months >= 2 && months <= 60)) return null;
+    const pays = installmentPayments({ total, months, bought: date || today() });
+    return { each: pays[pays.length - 1].amount, first: pays[0].date };
+  });
+  /** Plans still being paid, with how far along they are. */
+  const activePlans = $derived(
+    plans
+      .map((p) => {
+        const pays = installmentPayments(p);
+        const done = pays.filter((x) => p.posted?.[x.month]).length;
+        const left = pays.filter((x) => !p.posted?.[x.month]).reduce((s, x) => s + x.amount, 0);
+        return { p, done, left, each: pays[pays.length - 1].amount, next: pays.find((x) => !p.posted?.[x.month]) };
+      })
+      .filter((x) => x.done < x.p.months),
+  );
+  async function removePlan(p: Installment) {
+    await mutate(api.removeInstallment(p.id), t('ex.instRemoved', { name: p.name }));
+  }
   let amountInput = $state<HTMLInputElement>();
 
   const daysInMonth = $derived(new Date(parseYmd(month).getFullYear(), parseYmd(month).getMonth() + 1, 0).getDate());
@@ -149,6 +178,23 @@
     if (!(value > 0)) {
       toast(t('ex.invalidAmount'), 'error');
       amountInput?.focus();
+      return;
+    }
+    if (instOn && kind === 'expense') {
+      const months = Math.round(Number(instMonths));
+      if (!(months >= 2 && months <= 60)) return toast(t('ex.instInvalid'), 'error');
+      const name = note.trim() || categoryOf(category).name;
+      const first = installmentPayments({ total: value, months, bought: date || today() })[0].date;
+      const ok = await mutate(
+        api.addInstallment({ id: '', name, total: value, months, category, bought: date || today() }),
+        t('ex.instAdded', { name, date: fmt(first, { month: 'long', day: 'numeric' }) }),
+      );
+      if (ok !== undefined) {
+        amount = '';
+        note = '';
+        instOn = false;
+        amountInput?.focus();
+      }
       return;
     }
     const ok = await mutate(
@@ -323,10 +369,44 @@
         <div class="date"><DateField value={date} label={t('common.date')} onchange={(v) => v && (date = v)} /></div>
         <input class="input" placeholder={kind === 'income' ? t('ex.incomeNotePlaceholder') : t('ex.notePlaceholder')} bind:value={note} onkeydown={(e) => e.key === 'Enter' && add()} />
       </div>
+      {#if kind === 'expense'}
+        <div class="inst">
+          <label class="inst-check"><input type="checkbox" bind:checked={instOn} /> {t('ex.inst')}</label>
+          {#if instOn}
+            <input class="input inst-months tabular" type="number" inputmode="numeric" min="2" max="60" bind:value={instMonths} aria-label={t('ex.instMonths')} />
+            <span class="muted small">{t('ex.instMonths')}</span>
+            {#if instPreview}
+              <span class="small tabular inst-preview">{t('ex.instPreview', { amount: fmtMoney(instPreview.each), date: fmt(instPreview.first, { month: 'long', day: 'numeric' }) })}</span>
+            {/if}
+          {/if}
+        </div>
+      {/if}
       {#if kind === 'income' && category === 'commission' && expenseSettings.linkCommissions}
         <p class="faint small link-hint"><Brush size={13} /> {t('ex.commissionHint')}</p>
       {/if}
-      <button class="btn primary add-btn" onclick={add}><Plus size={17} /> {kind === 'income' ? t('ex.addIncome') : t('ex.add')}</button>
+      <button class="btn primary add-btn" onclick={add}><Plus size={17} /> {kind === 'income' ? t('ex.addIncome') : instOn ? t('ex.instAdd') : t('ex.add')}</button>
+      {#if activePlans.length}
+        <div class="plans">
+          <div class="plans-head"><CreditCard size={15} /> <span class="strong">{t('ex.inst')}</span><span class="faint small">{t('ex.instDay', { day: INSTALLMENT_DAY })}</span></div>
+          {#each activePlans as a (a.p.id)}
+            {@const c = categoryOf(a.p.category)}
+            <div class="plan" style:--c={c.color}>
+              <span class="cat-icon small-icon"><c.icon size={15} /></span>
+              <span class="plan-text">
+                <span class="strong truncate">{a.p.name} <span class="plan-no tabular">{a.done}/{a.p.months}</span></span>
+                <span class="faint small tabular">{t('ex.instLeft', { amount: fmtMoney(a.left) })}</span>
+              </span>
+              <span class="tabular strong">{fmtMoney(a.each)}</span>
+              {#if askRemove === a.p.id}
+                <button class="btn small danger" onclick={() => { askRemove = null; removePlan(a.p); }}>{t('common.yesDelete')}</button>
+                <button class="btn small ghost" onclick={() => (askRemove = null)}>{t('common.keep')}</button>
+              {:else}
+                <button class="icon-btn plan-x" onclick={() => (askRemove = a.p.id)} title={t('menu.delete')} aria-label={t('menu.delete')}><Trash size={14} /></button>
+              {/if}
+            </div>
+          {/each}
+        </div>
+      {/if}
     </div>
 
     <div class="charts">
@@ -563,6 +643,69 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
+  }
+  .inst {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 34px;
+  }
+  .inst-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .inst-months {
+    width: 64px;
+    height: 32px;
+    text-align: right;
+  }
+  .inst-preview {
+    margin-left: auto;
+    font-weight: 600;
+  }
+  .plans {
+    border-top: 1px solid var(--text);
+    padding-top: 10px;
+    display: flex;
+    flex-direction: column;
+  }
+  .plans-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 6px;
+  }
+  .plans-head .faint {
+    margin-left: auto;
+  }
+  .plan {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  .plan-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .plan-x {
+    color: var(--faint);
+  }
+  .plan-x:hover {
+    color: var(--danger);
+  }
+  .plan-no {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-left: 4px;
   }
   .amount-row {
     display: flex;
