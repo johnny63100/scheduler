@@ -58,7 +58,7 @@
     const total = Number(amount), months = Math.round(Number(instMonths));
     if (!instOn || !(total > 0) || !(months >= 2 && months <= 60)) return null;
     const pays = installmentPayments({ total, months, bought: date || today() });
-    return { each: pays[pays.length - 1].amount, first: pays[0].date };
+    return { each: pays[pays.length - 1].amount, last: pays[pays.length - 1].date };
   });
   /** Plans still being paid, with how far along they are. */
   const activePlans = $derived(
@@ -184,10 +184,11 @@
       const months = Math.round(Number(instMonths));
       if (!(months >= 2 && months <= 60)) return toast(t('ex.instInvalid'), 'error');
       const name = note.trim() || categoryOf(category).name;
-      const first = installmentPayments({ total: value, months, bought: date || today() })[0].date;
+      const pays = installmentPayments({ total: value, months, bought: date || today() });
+      const lastPay = pays[pays.length - 1].date;
       const ok = await mutate(
         api.addInstallment({ id: '', name, total: value, months, category, bought: date || today() }),
-        t('ex.instAdded', { name, date: fmt(first, { month: 'long', day: 'numeric' }) }),
+        t('ex.instAdded', { name, date: fmt(lastPay, { year: '2-digit', month: 'long' }) }),
       );
       if (ok !== undefined) {
         amount = '';
@@ -376,7 +377,7 @@
             <input class="input inst-months tabular" type="number" inputmode="numeric" min="2" max="60" bind:value={instMonths} aria-label={t('ex.instMonths')} />
             <span class="muted small">{t('ex.instMonths')}</span>
             {#if instPreview}
-              <span class="small tabular inst-preview">{t('ex.instPreview', { amount: fmtMoney(instPreview.each), date: fmt(instPreview.first, { month: 'long', day: 'numeric' }) })}</span>
+              <span class="small tabular inst-preview">{t('ex.instPreview', { amount: fmtMoney(instPreview.each), date: fmt(instPreview.last, { year: '2-digit', month: 'long' }) })}</span>
             {/if}
           {/if}
         </div>

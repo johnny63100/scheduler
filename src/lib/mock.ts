@@ -231,11 +231,12 @@ export function installMock() {
     book(3007, 'Klara and the Sun', 'Kazuo Ishiguro', 'want'),
   ];
   const ym = (months: number) => { const d = new Date(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 1 + months, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
-  // A card installment bought two months ago: its two payments so far are in the money book.
-  const installments: Installment[] = [{ id: 'imac', name: '맥북', total: 1800000, months: 12, category: 'shopping', bought: `${ym(-2)}-03`, posted: { [ym(-1)]: 990001, [ym(0)]: 990002 } }];
+  // A card installment bought two months ago: its three payments so far (purchase month first) are in the money book.
+  const installments: Installment[] = [{ id: 'imac', name: '맥북', total: 1800000, months: 12, category: 'shopping', bought: `${ym(-2)}-03`, posted: { [ym(-2)]: 990000, [ym(-1)]: 990001, [ym(0)]: 990002 } }];
   expenses.push(
-    { id: 990001, amount: 150000, category: 'shopping', date: `${ym(-1)}-26`, note: '맥북 할부 (1/12)', kind: 'expense' },
-    { id: 990002, amount: 150000, category: 'shopping', date: `${ym(0)}-26`, note: '맥북 할부 (2/12)', kind: 'expense' },
+    { id: 990000, amount: 150000, category: 'shopping', date: `${ym(-2)}-03`, note: '맥북 할부 (1/12)', kind: 'expense' },
+    { id: 990001, amount: 150000, category: 'shopping', date: `${ym(-1)}-26`, note: '맥북 할부 (2/12)', kind: 'expense' },
+    { id: 990002, amount: 150000, category: 'shopping', date: `${ym(0)}-26`, note: '맥북 할부 (3/12)', kind: 'expense' },
   );
   const settings: Record<string, string> = {
     'expense.currency': 'KRW', 'expense.budget': '1200000',
@@ -411,7 +412,14 @@ export function installMock() {
         expenses.push({ ...a.expense, id: nextId }); return nextId++;
       }
       case 'installments': return installments;
-      case 'add_installment': { const id = `i${nextId++}`; installments.push({ ...a.plan, id, posted: {} }); return id; }
+      case 'add_installment': {
+        // Like the PC app: the purchase month's payment is recorded right away, on the purchase date.
+        const id = `i${nextId++}`, p = a.plan as Installment, eid = nextId++;
+        const first = p.total - Math.floor(p.total / p.months) * (p.months - 1);
+        expenses.push({ id: eid, amount: first, category: p.category, date: p.bought, note: `${p.name} 할부 (1/${p.months})`, kind: 'expense' });
+        installments.push({ ...p, id, posted: { [p.bought.slice(0, 7)]: eid } });
+        return id;
+      }
       case 'remove_installment': { const i = installments.findIndex((p) => p.id === a.id); if (i >= 0) installments.splice(i, 1); return null; }
       case 'pay_fixed': {
         const f = (JSON.parse(settings['expense.fixed'] || '[]') as { id: string; name: string; amount: number; category: string; day: number }[]).find((x) => x.id === a.id);

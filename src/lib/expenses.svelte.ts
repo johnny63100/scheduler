@@ -342,7 +342,8 @@ export interface InstallmentPayment {
   amount: number;
 }
 
-/** Monthly payments of a plan, split like the PC app does: whole currency units, the first takes the rest. */
+/** Monthly payments of a plan, split like the PC app does: whole currency units, the first takes the rest.
+ *  The first is on the purchase date, the rest on the 26th of the following months. */
 export function installmentPayments(p: { total: number; months: number; bought: string }): InstallmentPayment[] {
   const unit = ['KRW', 'JPY'].includes(expenseSettings.currency || 'KRW') ? 1 : 100;
   const n = Math.max(1, Math.round(p.months));
@@ -351,9 +352,10 @@ export function installmentPayments(p: { total: number; months: number; bought: 
   const first = cents - each * (n - 1);
   const [by, bm] = p.bought.split('-').map(Number);
   return Array.from({ length: n }, (_, i) => {
-    const d = new Date(by, bm - 1 + i + 1, 1);
+    const d = new Date(by, bm - 1 + i, 1);
     const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
     const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    return { no: i + 1, month, date: `${month}-${String(Math.min(INSTALLMENT_DAY, last)).padStart(2, '0')}`, amount: (i === 0 ? first : each) / unit };
+    const date = i === 0 ? p.bought : `${month}-${String(Math.min(INSTALLMENT_DAY, last)).padStart(2, '0')}`;
+    return { no: i + 1, month, date, amount: (i === 0 ? first : each) / unit };
   });
 }

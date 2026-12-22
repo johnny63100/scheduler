@@ -1,5 +1,6 @@
 //! Card installments: one purchase paid over N months. Each month's payment is recorded in the
-//! money book on the card payment day (the 26th), starting the month after the purchase.
+//! money book, starting in the month of the purchase: the first on the purchase date, the rest on
+//! the card payment day (the 26th) of the following months.
 //! A month's payment is recorded as soon as that month starts (`post_due`), once: deleting the
 //! record does not bring it back. The plans live in the setting `expense.installments`.
 
@@ -25,7 +26,7 @@ pub struct Installment {
     pub total: f64,
     pub months: u32,
     pub category: String,
-    /// Purchase date; the first payment is the next month's 26th.
+    /// Purchase date; the first payment is recorded on it, the rest on the 26th of later months.
     pub bought: NaiveDate,
     /// Payments already recorded: "YYYY-MM" -> expense id.
     #[serde(default)]
@@ -54,12 +55,12 @@ impl Installment {
         let start = self.bought.with_day(1).unwrap_or(self.bought);
         (1..=n)
             .filter_map(|no| {
-                let m = start.checked_add_months(chrono::Months::new(no))?;
+                let m = start.checked_add_months(chrono::Months::new(no - 1))?;
                 let last = m.checked_add_months(chrono::Months::new(1))?.pred_opt()?.day();
                 Some(Payment {
                     no,
                     month: m.format("%Y-%m").to_string(),
-                    date: m.with_day(PAY_DAY.min(last))?,
+                    date: if no == 1 { self.bought } else { m.with_day(PAY_DAY.min(last))? },
                     amount: (if no == 1 { first } else { each }) as f64 / unit,
                 })
             })
@@ -174,32 +175,36 @@ mod tests {
     }
 
     #[test]
-    fn payments_start_next_month_on_the_26th_and_add_up() {
+    fn payments_start_in_the_purchase_month_then_the_26th_and_add_up() {
         let p = plan(1_000_000.0, 3, "2026-12-22").payments(0);
-        assert_eq!(p.iter().map(|x| x.date).collect::<Vec<_>>(), [d("2027-01-26"), d("2027-02-26"), d("2027-03-26")]);
+        assert_eq!(p.iter().map(|x| x.date).collect::<Vec<_>>(), [d("2026-12-22"), d("2027-01-26"), d("2027-02-26")]);
+        assert_eq!(p.iter().map(|x| x.month.as_str()).collect::<Vec<_>>(), ["2026-12", "2027-01", "2027-02"]);
         assert_eq!(p.iter().map(|x| x.amount).collect::<Vec<_>>(), [333_334.0, 333_333.0, 333_333.0]);
         assert_eq!(p.iter().map(|x| x.amount).sum::<f64>(), 1_000_000.0);
         let usd = plan(100.0, 3, "2026-01-31").payments(2);
         assert_eq!(usd[0].amount, 33.34);
-        assert_eq!(usd[0].date, d("2026-02-26"));
+        assert_eq!(usd[0].date, d("2026-01-31"));
+        assert_eq!(usd[1].date, d("2026-02-26"));
     }
 
     #[test]
     fn due_months_are_recorded_once() {
         let (db, path) = temp_db();
         let id = add(&db, plan(1_800_000.0, 12, "2026-10-03"), d("2026-12-22")).unwrap();
-        // Nov and Dec have started: two payments recorded.
-        let rows = db.expenses_between(d("2026-11-01"), d("2027-12-31")).unwrap();
-        assert_eq!(rows.len(), 2);
-        assert_eq!(rows[0].note, "맥북 할부 (2/12)");
+        // Oct (purchase month), Nov and Dec have started: three payments recorded.
+        let rows = db.expenses_between(d("2026-10-01"), d("2027-12-31")).unwrap();
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[0].note, "맥북 할부 (3/12)");
         assert_eq!((rows[0].date, rows[0].amount), (d("2026-12-26"), 150_000.0));
+        assert_eq!(rows[2].note, "맥북 할부 (1/12)");
+        assert_eq!(rows[2].date, d("2026-10-03"));
         assert_eq!(post_due(&db, d("2026-12-31")).unwrap(), 0);
         // Deleting a record does not bring it back.
         db.delete_expense(rows[0].id).unwrap();
         assert_eq!(post_due(&db, d("2026-12-31")).unwrap(), 0);
-        // January starts: the third payment.
+        // January starts: the fourth payment.
         assert_eq!(post_due(&db, d("2027-01-01")).unwrap(), 1);
-        assert_eq!(list(&db)[0].posted.len(), 3);
+        assert_eq!(list(&db)[0].posted.len(), 4);
         remove(&db, &id).unwrap();
         assert!(list(&db).is_empty());
         assert!(add(&db, plan(1000.0, 1, "2026-12-01"), d("2026-12-22")).is_err());

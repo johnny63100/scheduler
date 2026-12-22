@@ -1698,7 +1698,7 @@ function drawCats() {
   drawInstHint();
 }
 
-// ---- card installments: paid on the 26th, from the month after the purchase (same as the PC)
+// ---- card installments: first payment on the purchase date, then the 26th of later months (same as the PC)
 const INST_DAY = 26;
 /** Monthly payments of a plan: [{ no, month 'YYYY-MM', date 'YYYY-MM-DD', amount }]. */
 function instPayments(p) {
@@ -1710,10 +1710,11 @@ function instPayments(p) {
   const first = cents - each * (n - 1);
   const [by, bm] = String(p.bought).split('-').map(Number);
   return Array.from({ length: n }, (_, i) => {
-    const d = new Date(by, bm - 1 + i + 1, 1);
+    const d = new Date(by, bm - 1 + i, 1);
     const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
     const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    return { no: i + 1, month, date: `${month}-${String(Math.min(INST_DAY, last)).padStart(2, '0')}`, amount: (i === 0 ? first : each) / unit };
+    const date = i === 0 ? String(p.bought) : `${month}-${String(Math.min(INST_DAY, last)).padStart(2, '0')}`;
+    return { no: i + 1, month, date, amount: (i === 0 ? first : each) / unit };
   });
 }
 function drawInstHint() {
@@ -1726,8 +1727,8 @@ function drawInstHint() {
   const months = Math.round(Number(f.months.value));
   if (!(total > 0) || !(months >= 2 && months <= 60) || !f.date.value) { $('#inst-hint').textContent = '–'; return; }
   const ps = instPayments({ total, months, bought: f.date.value });
-  const d = parseYmd(ps[0].date);
-  $('#inst-hint').innerHTML = `${money(ps[ps.length - 1].amount)}<small>첫 납부 ${d.getMonth() + 1}월 ${d.getDate()}일</small>`;
+  const d = parseYmd(ps[ps.length - 1].date);
+  $('#inst-hint').innerHTML = `${money(ps[ps.length - 1].amount)}<small>마지막 ${d.getFullYear() % 100}년 ${d.getMonth() + 1}월</small>`;
 }
 $('#f-money').inst.onchange = drawInstHint;
 $('#f-money').months.oninput = drawInstHint;

@@ -224,7 +224,7 @@ export interface CommissionClient {
   memo: string;
 }
 
-/** A card purchase paid over `months` months, on the 26th from the month after `bought` (see installments.rs). */
+/** A card purchase paid over `months` months: first on `bought`, then on the 26th of later months (see installments.rs). */
 export interface Installment {
   id: string;
   name: string;
