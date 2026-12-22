@@ -6,7 +6,8 @@
   import { api, type Expense } from '../lib/api';
   import { monthStart, parseYmd, today } from '../lib/dates';
   import {
-    categoriesFor, categoryOf, expenseSettings, fixedDueIn, fmtMoney, loadFixed, newFixedId, saveFixed, saveFixedSort, setFixedSkipped, type FixedExpense,
+    categoriesFor, categoryOf, expenseSettings, fixedDueIn, fmtMoney, installmentEnd, installmentNo, isInstallment, loadFixed, newFixedId, saveFixed, saveFixedSort,
+    setFixedSkipped, type FixedExpense,
   } from '../lib/expenses.svelte';
   import { t } from '../lib/i18n.svelte';
   import { data, toast } from '../lib/state.svelte';
@@ -114,16 +115,21 @@
 
   // ---- editing the list
   let editing = $state(false);
-  /** `cycle` is '0' for every month, or '1'–'12' for once a year in that month. */
-  let draft = $state<{ id: string; name: string; amount: string; category: string; day: string; cycle: string }[]>([]);
+  /** `cycle` is '0' for every month, '1'–'12' for once a year in that month, or 'inst' for installments. */
+  type Draft = { id: string; name: string; amount: string; category: string; day: string; cycle: string; start: string; count: string };
+  let draft = $state<Draft[]>([]);
   function startEdit() {
-    draft = expenseSettings.fixed.map((f) => ({ id: f.id, name: f.name, amount: String(f.amount), category: f.category, day: String(f.day), cycle: String(f.month ?? 0) }));
+    draft = expenseSettings.fixed.map((f) => ({
+      id: f.id, name: f.name, amount: String(f.amount), category: f.category, day: String(f.day),
+      cycle: isInstallment(f) ? 'inst' : String(f.month ?? 0), start: f.start ?? key, count: f.count ? String(f.count) : '',
+    }));
     if (!draft.length) addRow();
     editing = true;
   }
   function addRow() {
-    draft.push({ id: newFixedId(), name: '', amount: '', category: 'bills', day: String(todayDay), cycle: '0' });
+    draft.push({ id: newFixedId(), name: '', amount: '', category: 'bills', day: String(todayDay), cycle: '0', start: key, count: '' });
   }
+  const fmtYm = (ym: string) => `${ym.slice(0, 4)}.${Number(ym.slice(5, 7))}`;
   async function saveList() {
     const list: FixedExpense[] = [];
     for (const d of draft) {
@@ -131,8 +137,15 @@
       const amount = Number(d.amount);
       if (!name && !d.amount) continue;
       if (!name || !(amount > 0)) return toast(t('fx.invalid'), 'error');
+      const day = Math.min(31, Math.max(1, Math.round(Number(d.day) || 1)));
+      if (d.cycle === 'inst') {
+        const count = Math.round(Number(d.count));
+        if (!/^\d{4}-\d{2}$/.test(d.start) || !(count >= 1 && count <= 120)) return toast(t('fx.installmentInvalid'), 'error');
+        list.push({ id: d.id, name, amount, category: d.category, day, start: d.start, count });
+        continue;
+      }
       const m = Number(d.cycle);
-      list.push({ id: d.id, name, amount, category: d.category, day: Math.min(31, Math.max(1, Math.round(Number(d.day) || 1))), ...(m >= 1 && m <= 12 ? { month: m } : {}) });
+      list.push({ id: d.id, name, amount, category: d.category, day, ...(m >= 1 && m <= 12 ? { month: m } : {}) });
     }
     await saveFixed(list);
     editing = false;
@@ -178,6 +191,7 @@
           </select>
           <select class="input" bind:value={d.cycle}>
             <option value="0">{t('fx.monthly')}</option>
+            <option value="inst">{t('fx.installment')}</option>
             {#each Array.from({ length: 12 }, (_, i) => i + 1) as m (m)}<option value={String(m)}>{t('fx.yearlyIn', { month: m })}</option>{/each}
           </select>
           <div class="day-in">
@@ -186,6 +200,21 @@
           </div>
           <button class="icon-btn danger" onclick={() => draft.splice(i, 1)} aria-label={t('menu.delete')}><Trash size={15} /></button>
         </div>
+        {#if d.cycle === 'inst'}
+          {@const cnt = Math.round(Number(d.count))}
+          {@const amt = Number(d.amount)}
+          <div class="inst-row">
+            <span class="faint small">{t('fx.start')}</span>
+            <input class="input month-in" type="month" aria-label={t('fx.start')} bind:value={d.start} />
+            <input class="input num count-in" type="number" inputmode="numeric" min="1" max="120" placeholder="12" bind:value={d.count} />
+            <span class="faint small">{t('fx.count')}</span>
+            {#if cnt >= 1 && amt > 0 && /^\d{4}-\d{2}$/.test(d.start)}
+              <span class="muted small tabular inst-sum">
+                {t('fx.installmentSum', { amount: fmtMoney(amt), count: cnt, total: fmtMoney(amt * cnt), end: fmtYm(installmentEnd({ id: '', name: '', amount: amt, category: '', day: 1, start: d.start, count: cnt })) })}
+              </span>
+            {/if}
+          </div>
+        {/if}
       {/each}
       <button class="btn small add-row" onclick={addRow}><Plus size={15} /> {t('fx.addRow')}</button>
       <p class="faint small">{t('fx.editHint')}</p>
@@ -201,6 +230,7 @@
         {@const isPaid = !!paidId(f)}
         {@const skipped = isSkipped(f)}
         {@const late = !isPaid && !skipped && ((isCurrentMonth && dueDay(f) < todayDay) || month < monthStart(today()))}
+        {@const inst = installmentNo(f, key)}
         {@const soon = !isPaid && !skipped && isCurrentMonth && !late && dueDay(f) - todayDay <= 3}
         <div class="item" class:paid={isPaid} class:skipped class:dragging={dragId === f.id} ondragover={(e) => dragOver(e, f)} ondrop={(e) => e.preventDefault()} role="listitem">
           {#if !byDate && items.length > 1}
@@ -226,7 +256,15 @@
             </button>
           {/if}
           <span class="cat" style:--c={c.color}><c.icon size={14} /></span>
-          <span class="name truncate">{f.name}{#if f.month}<span class="yearly">{t('fx.yearlyTag')}</span>{/if}</span>
+          <span class="name-col">
+            <span class="name truncate">{f.name}{#if f.month && !inst}<span class="yearly">{t('fx.yearlyTag')}</span>{/if}</span>
+            {#if inst && f.count}
+              {@const leftN = f.count - inst + (isPaid ? 0 : 1)}
+              <span class="inst-left tabular">
+                {t('fx.installmentTag', { n: inst, count: f.count })} · {leftN > 0 ? t('fx.installmentLeft', { n: leftN, amount: fmtMoney(leftN * f.amount) }) : t('fx.installmentLast')}
+              </span>
+            {/if}
+          </span>
           {#if !isPaid && !skipped}
             <button class="skip-btn small" onclick={() => skip(f, true)} class:show={late}>{t('fx.skip')}</button>
           {/if}
@@ -336,6 +374,35 @@
     background: var(--bg-subtle, color-mix(in srgb, var(--muted) 12%, transparent));
     text-decoration: none;
     display: inline-block;
+  }
+  .name-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .inst-left {
+    font-size: 11.5px;
+    color: var(--faint);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .inst-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 0 6px 2px;
+    flex-wrap: wrap;
+  }
+  .month-in {
+    width: 150px;
+  }
+  .count-in {
+    width: 72px;
+  }
+  .inst-sum {
+    margin-left: 6px;
   }
   .check {
     width: 24px;

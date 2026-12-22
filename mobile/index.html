@@ -159,6 +159,11 @@
   .row-item { display: flex; align-items: center; gap: 10px; padding: 11px 12px; cursor: pointer; }
   .row-item + .row-item { border-top: 1px solid var(--surface-2); }
   .row-item .grow { flex: 1; min-width: 0; }
+  .row-item .sub { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; margin-top: 1px; }
+  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .kcal .macro { display: flex; gap: 14px; margin-top: 10px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kcal .macro span i { font-style: normal; font-weight: 600; color: var(--muted); margin-right: 4px; }
+  .kcal .macro small { font-size: 11px; color: var(--faint); font-weight: 600; margin-left: 1px; }
   .row-item .k { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .row-item.planned .name { color: var(--muted); }
   .row-item .check { --gc: var(--primary); }
@@ -483,6 +488,11 @@
     <div class="row2">
       <div class="field"><label>칼로리 (kcal)</label><input class="input" type="number" name="kcal" inputmode="numeric" min="0" max="20000" placeholder="0" /></div>
       <div class="field"><label>날짜</label><input class="input" type="date" name="date" required /></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label>탄수화물 (g)</label><input class="input" type="number" name="carbs" inputmode="decimal" min="0" max="2000" step="0.1" placeholder="–" /></div>
+      <div class="field"><label>단백질 (g)</label><input class="input" type="number" name="protein" inputmode="decimal" min="0" max="2000" step="0.1" placeholder="–" /></div>
+      <div class="field"><label>지방 (g)</label><input class="input" type="number" name="fat" inputmode="decimal" min="0" max="2000" step="0.1" placeholder="–" /></div>
     </div>
     <div class="field"><label>식사</label>
       <div class="seg" style="margin:0" id="slot-seg">
@@ -1139,6 +1149,21 @@ function renderTodos() {
 }
 
 const fmt = (n) => new Intl.NumberFormat('ko-KR').format(Math.round(n));
+const fmtG = (n) => new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 }).format(n);
+const MACROS = [['carbs', '탄'], ['protein', '단'], ['fat', '지']];
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+/** "탄 80g · 단 35g · 지 28g": only the entered values. */
+const macroLine = (m) => MACROS.filter(([k]) => isNum(m[k])).map(([k, l]) => `${l} ${fmtG(m[k])}g`).join(' · ');
+/** Day totals of carbs, protein and fat, or '' when no meal has any. */
+function macroSum(meals) {
+  const t = { carbs: 0, protein: 0, fat: 0 };
+  let any = false;
+  for (const m of meals) for (const [k] of MACROS) if (isNum(m[k])) { t[k] += m[k]; any = true; }
+  return any ? `<div class="macro">${MACROS.map(([k, l]) => `<span><i>${l}</i>${fmtG(t[k])}<small>g</small></span>`).join('')}</div>` : '';
+}
+/** A gram field as a value: '' → null, else 0–2000 rounded to 0.1 g. */
+const gramsOf = (v) => (String(v).trim() === '' ? null : Math.round(Math.max(0, Math.min(2000, Number(v) || 0)) * 10) / 10);
+const gramsText = (v) => (isNum(v) ? String(v) : '');
 
 function renderHealth() {
   const el = $('#p-health');
@@ -1162,6 +1187,7 @@ function renderHealth() {
     <div class="big ${left < 0 ? 'over' : ''}">${fmt(Math.abs(left))}<small>kcal</small></div>
     <div class="bar2"><i style="width:${Math.min(100, (eaten / budget) * 100)}%;background:var(--primary)"></i><i style="width:${Math.max(0, Math.min(100 - (eaten / budget) * 100, (planned / budget) * 100))}%;background:var(--faint)"></i></div>
     <div class="nums"><div>먹음<b>${fmt(eaten)}</b></div><div>예정<b>${fmt(planned)}</b></div><div>운동<b>−${fmt(burned)}</b></div></div>
+    ${macroSum(meals.filter((m) => m.eaten))}
     ${planned ? `<div class="label" style="margin-top:10px">예정까지 다 먹으면 ${planned > left ? `<b style="color:var(--danger)">${fmt(planned - left)} kcal 넘쳐요</b>` : `${fmt(left - planned)} kcal 남아요`}</div>` : ''}
     <div class="label" style="margin-top:6px">목표 ${fmt(h.goal)} kcal · 체중 ${h.weight} kg (PC 설정)</div></div>`;
   for (const [id, label, icon] of SLOTS) {
@@ -1173,7 +1199,7 @@ function renderHealth() {
       const chip = m.pending ? '<span class="wait" title="PC 반영 대기"></span>' : m.eaten ? '' : '<span class="chip">예정</span>';
       return `<div class="row-item ${m.eaten ? 'eaten' : 'planned'}" data-h="${idx}">
         <button class="check" data-eat="${idx}" aria-label="먹었어요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-        <div class="grow"><div class="name">${esc(m.name)}${chip}</div></div><span class="k">${fmt(m.kcal)} kcal</span></div>`;
+        <div class="grow"><div class="name">${esc(m.name)}${chip}</div>${macroLine(m) ? `<div class="sub">${macroLine(m)}</div>` : ''}</div><span class="k">${fmt(m.kcal)} kcal</span></div>`;
     }).join('') : `<div class="row-item" data-addmeal="${id}"><span class="k">+ ${label} 추가</span></div>`;
     html += '</div></div>';
   }
@@ -1256,8 +1282,20 @@ function renderMoney() {
   }
   html += '</div>';
   // Fixed monthly payments with a paid tick (set up on the PC).
-  // Yearly payments (f.month) only in their month.
-  const fixed = (m.fixed ?? []).filter((f) => !f.month || f.month === mo);
+  // Yearly payments (f.month) only in their month; installments (start + count) only in their months.
+  const instNo = (f) => {
+    if (!f.start || !f.count) return null;
+    const n = (y - Number(f.start.slice(0, 4))) * 12 + mo - Number(f.start.slice(5, 7)) + 1;
+    return n >= 1 && n <= f.count ? n : null;
+  };
+  const fixed = (m.fixed ?? []).filter((f) => (f.start && f.count ? instNo(f) !== null : !f.month || f.month === mo));
+  const fxTag = (f) => (instNo(f) ? `<span class="chip">할부 ${instNo(f)}/${f.count}회</span>` : f.month ? '<span class="chip">연간</span>' : '');
+  const fxLeft = (f, paid) => {
+    const n = instNo(f);
+    if (!n) return '';
+    const left = f.count - n + (paid ? 0 : 1);
+    return left > 0 ? ` · 남은 ${money(left * f.amount)}` : " · 완납";
+  };
   if (fixed.length) {
     const last = new Date(y, mo, 0).getDate();
     const due = (f) => Math.min(Math.max(1, f.day), last);
@@ -1274,11 +1312,11 @@ function renderMoney() {
     const isNow = moneyMonth === today.slice(0, 7);
     html += `<div class="hblock"><div class="section-h">🔁 고정 지출 <small>${money(paidTotal)} / ${money(total)}</small></div><div class="card">`;
     html += rows.map(({ f, paid, skipped }) => {
-      if (skipped) return `<div class="row-item fx skipped"><span class="check skip" aria-label="이번 달 건너뜀"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><div class="grow"><div class="name">${esc(f.name)}${f.month ? '<span class="chip">연간</span>' : ''}</div><div class="k">${due(f)}일</div></div><span class="amt">${money(f.amount)}</span></div>`;
+      if (skipped) return `<div class="row-item fx skipped"><span class="check skip" aria-label="이번 달 건너뜀"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><div class="grow"><div class="name">${esc(f.name)}${fxTag(f)}</div><div class="k">${due(f)}일</div></div><span class="amt">${money(f.amount)}</span></div>`;
       const late = !paid && ((isNow && due(f) < nowDay) || moneyMonth < today.slice(0, 7));
       const soon = !paid && isNow && !late && due(f) - nowDay <= 3;
       const when = late ? `${due(f)}일 · 미납` : `${due(f)}일`;
-      return `<div class="row-item fx ${paid ? 'eaten' : ''}"><button class="check" data-fx="${esc(f.id)}" data-paid="${paid ? 1 : 0}" aria-label="납부 체크"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><div class="grow"><div class="name">${esc(f.name)}${f.month ? '<span class="chip">연간</span>' : ''}</div><div class="k ${late ? 'late' : soon ? 'soon' : ''}">${when}</div></div><span class="amt">${money(f.amount)}</span></div>`;
+      return `<div class="row-item fx ${paid ? 'eaten' : ''}"><button class="check" data-fx="${esc(f.id)}" data-paid="${paid ? 1 : 0}" aria-label="납부 체크"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><div class="grow"><div class="name">${esc(f.name)}${fxTag(f)}</div><div class="k ${late ? 'late' : soon ? 'soon' : ''}">${when}${fxLeft(f, paid)}</div></div><span class="amt">${money(f.amount)}</span></div>`;
     }).join('');
     // This month's fixed costs per category: one stacked bar in shades of the theme color, then the amounts.
     const sums = new Map();
@@ -1721,7 +1759,10 @@ function openHealthSheet(k, item = null, slot = null) {
   drawFavs();
   m.date.value = item?.date ?? healthDay;
   setSlot(item?.slot ?? slot ?? (healthDay === todayStr() ? slotForNow() : 'lunch'));
-  if (k === 'meal' && item) { m.name.value = item.name; m.kcal.value = item.kcal; m.eaten.checked = !!item.eaten; }
+  if (k === 'meal' && item) {
+    m.name.value = item.name; m.kcal.value = item.kcal; m.eaten.checked = !!item.eaten;
+    for (const [g] of MACROS) m[g].value = gramsText(item[g]);
+  }
   else m.eaten.checked = healthDay <= todayStr();
   $('#meal-submit').textContent = item && k === 'meal' ? '저장' : '식사 추가';
   $('#meal-delete').hidden = !(item && k === 'meal');
@@ -1763,6 +1804,7 @@ $('#m-favs').onclick = (e) => {
   const f = snapshot.health.favorites[Number(b.dataset.fav)];
   const form = $('#f-meal');
   form.name.value = f.name; form.kcal.value = f.kcal; mealKcalTouched = true;
+  for (const [g] of MACROS) form[g].value = gramsText(f[g]);
 };
 $('#f-meal').name.oninput = () => {
   if (mealKcalTouched) return;
@@ -1791,7 +1833,10 @@ $('#f-meal').onsubmit = async (e) => {
   const name = f.name.value.trim();
   if (!name) return;
   const kcal = Math.max(0, Math.min(20000, Math.round(Number(f.kcal.value) || 0)));
-  const payload = { id: typeof editingHealth?.id === 'number' ? editingHealth.id : 0, date: f.date.value, slot: mealSlot, name, kcal, eaten: f.eaten.checked };
+  const payload = {
+    id: typeof editingHealth?.id === 'number' ? editingHealth.id : 0, date: f.date.value, slot: mealSlot, name, kcal, eaten: f.eaten.checked,
+    carbs: gramsOf(f.carbs.value), protein: gramsOf(f.protein.value), fat: gramsOf(f.fat.value),
+  };
   const ok = editingHealth?.inboxId ? await editWaiting(editingHealth.inboxId, payload) : await send('save_meal', payload);
   if (ok) { healthDay = payload.date; closeSheet(); toast(editingHealth ? '수정 내용을 보냈어요' : '식사를 보냈어요'); }
 };

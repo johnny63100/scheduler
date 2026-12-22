@@ -654,15 +654,8 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
             db.set_todo_done(n.id, n.done).map_err(|e| e.to_string())
         }
         "save_meal" => {
-            let m: Meal = parse(&item.payload)?;
-            let name = m.name.trim();
-            if name.is_empty() {
-                return Err("음식 이름 없음".into());
-            }
-            if !Meal::SLOTS.contains(&m.slot.as_str()) || !(0..=health::MAX_KCAL).contains(&m.kcal) {
-                return Err("식사 정보 오류".into());
-            }
-            db.save_meal(&Meal { name: name.into(), ..m }).map(|_| ()).map_err(|e| e.to_string())
+            let m: Meal = parse::<Meal>(&item.payload)?.checked()?;
+            db.save_meal(&m).map(|_| ()).map_err(|e| e.to_string())
         }
         "delete_meal" => {
             let r: ById = parse(&item.payload)?;
@@ -712,6 +705,10 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
             }
             let r: FixedMonth = parse(&item.payload)?;
             if item.kind == "pay_fixed" { crate::fixed::pay(db, &r.id, &r.month).map(|_| ()) } else { crate::fixed::unpay(db, &r.id, &r.month) }
+        }
+        "save_fixed" => {
+            let f: crate::fixed::Fixed = parse(&item.payload)?;
+            crate::fixed::save(db, f).map(|_| ())
         }
         "delete_expense" => {
             let r: ById = parse(&item.payload)?;
@@ -917,6 +914,10 @@ mod tests {
         let id = meal["id"].as_i64().unwrap();
         apply(&db, &item("save_meal", json!({ "id": id, "date": today, "slot": "lunch", "name": "제육", "kcal": 750, "eaten": true }))).unwrap();
         assert_eq!(snapshot(&db).unwrap()["health"]["meals"][0]["eaten"], true);
+        apply(&db, &item("save_meal", json!({ "id": id, "date": today, "slot": "lunch", "name": "제육", "kcal": 750, "eaten": true, "carbs": 80, "protein": 35.5, "fat": 28 }))).unwrap();
+        let meal = snapshot(&db).unwrap()["health"]["meals"][0].clone();
+        assert_eq!((meal["carbs"].as_f64(), meal["protein"].as_f64(), meal["fat"].as_f64()), (Some(80.0), Some(35.5), Some(28.0)));
+        assert!(apply(&db, &item("save_meal", json!({ "id": id, "date": today, "slot": "lunch", "name": "제육", "kcal": 750, "eaten": true, "fat": -3 }))).is_err());
         apply(&db, &item("save_workout", json!({ "id": 0, "date": today, "kind": "walking", "minutes": 40, "kcal": 140, "note": "" }))).unwrap();
         assert!(apply(&db, &item("save_workout", json!({ "id": 0, "date": today, "kind": "walking", "minutes": 0, "kcal": 0, "note": "" }))).is_err());
         let snap = snapshot(&db).unwrap();
@@ -1003,5 +1004,8 @@ mod tests {
         assert!(db.expenses_between(NaiveDate::from_ymd_opt(2026, 11, 1).unwrap(), NaiveDate::from_ymd_opt(2026, 11, 30).unwrap()).unwrap().is_empty());
         assert!(crate::fixed::paid(&db).get("2026-11").is_none());
         assert!(apply(&db, &item("pay_fixed", json!({ "id": "gone", "month": "2026-11" }))).is_err());
+        apply(&db, &item("save_fixed", json!({ "id": "", "name": "맥북", "amount": 150000, "category": "shopping", "day": 15, "start": "2026-11", "count": 12 }))).unwrap();
+        let list = snapshot(&db).unwrap()["money"]["fixed"].clone();
+        assert_eq!((list[1]["name"].as_str(), list[1]["count"].as_u64()), (Some("맥북"), Some(12)));
     }
 }

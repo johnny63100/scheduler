@@ -234,6 +234,10 @@ export interface Meal {
   kcal: number;
   /** false = planned (going to eat it), true = already eaten. */
   eaten: boolean;
+  /** Carbohydrate, protein and fat in grams; null or missing when not entered. */
+  carbs?: number | null;
+  protein?: number | null;
+  fat?: number | null;
 }
 
 export interface Workout {

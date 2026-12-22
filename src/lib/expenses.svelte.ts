@@ -249,10 +249,28 @@ function parseBudgets(raw: string | null): Record<string, number> {
 }
 
 /** A payment due every month, or once a year when `month` (1–12) is set. */
-export type FixedExpense = { id: string; name: string; amount: number; category: string; day: number; month?: number };
+/** `start` ("YYYY-MM") and `count` together make it an installment, due for `count` months from `start`. */
+export type FixedExpense = { id: string; name: string; amount: number; category: string; day: number; month?: number; start?: string; count?: number };
+
+const monthIndex = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1;
+export const isInstallment = (f: FixedExpense) => !!f.start && !!f.count;
+
+/** For an installment, which payment falls in `month` ("YYYY-MM[-DD]"), 1-based; null otherwise. */
+export function installmentNo(f: FixedExpense, month: string): number | null {
+  if (!f.start || !f.count) return null;
+  const n = monthIndex(month) - monthIndex(f.start) + 1;
+  return n >= 1 && n <= f.count ? n : null;
+}
+
+/** "YYYY-MM" of an installment's last payment. */
+export function installmentEnd(f: FixedExpense): string {
+  const i = monthIndex(f.start ?? '') + (f.count ?? 1) - 1;
+  return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
+}
 
 /** Whether a fixed expense is due in `month` ("YYYY-MM-DD" or "YYYY-MM"). */
-export const fixedDueIn = (f: FixedExpense, month: string) => !f.month || f.month === Number(month.slice(5, 7));
+export const fixedDueIn = (f: FixedExpense, month: string) =>
+  isInstallment(f) ? installmentNo(f, month) !== null : !f.month || f.month === Number(month.slice(5, 7));
 
 function parseJson<T>(raw: string | null, fallback: T): T {
   try {

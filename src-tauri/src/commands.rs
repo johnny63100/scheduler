@@ -735,14 +735,8 @@ pub fn food_book(state: State<AppState>) -> CmdResult<Vec<(String, i64)>> {
 
 #[tauri::command]
 pub fn save_meal(state: State<AppState>, meal: Meal) -> CmdResult<i64> {
-    let name = meal.name.trim();
-    if name.is_empty() {
-        return Err("name required".into());
-    }
-    if !Meal::SLOTS.contains(&meal.slot.as_str()) || !(0..=health::MAX_KCAL).contains(&meal.kcal) {
-        return Err("invalid meal".into());
-    }
-    with_db(&state, |db| db.save_meal(&Meal { name: name.into(), ..meal }))
+    let meal = meal.checked()?;
+    with_db(&state, |db| db.save_meal(&meal))
 }
 
 #[tauri::command]

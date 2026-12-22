@@ -53,6 +53,43 @@ export const DEFAULT_GOAL = 2000;
 export const DEFAULT_WEIGHT = 60;
 export const MAX_KCAL = 20000;
 export const MAX_MINUTES = 24 * 60;
+/** Grams of carbs, protein or fat in one food. */
+export const MAX_GRAMS = 2000;
+
+export type MacroKey = 'carbs' | 'protein' | 'fat';
+export const MACROS: { id: MacroKey; label: Key; short: Key }[] = [
+  { id: 'carbs', label: 'hl.carbs', short: 'hl.carbsShort' },
+  { id: 'protein', label: 'hl.protein', short: 'hl.proteinShort' },
+  { id: 'fat', label: 'hl.fat', short: 'hl.fatShort' },
+];
+export type Macros = Partial<Record<MacroKey, number | null>>;
+
+/** Sum of each macro over the foods that have it; `any` is false when none has a value. */
+export function macroTotals(foods: Macros[]) {
+  const t = { carbs: 0, protein: 0, fat: 0, any: false };
+  for (const f of foods)
+    for (const { id } of MACROS) {
+      const v = f[id];
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        t[id] += v;
+        t.any = true;
+      }
+    }
+  return t;
+}
+
+export const hasMacros = (f: Macros) => MACROS.some(({ id }) => typeof f[id] === 'number');
+
+/** A gram field's text as a value: '' → null, otherwise rounded to 0.1 g. */
+export function parseGrams(v: string | number | null | undefined): number | null | 'bad' {
+  if (v === null || v === undefined || String(v).trim() === '') return null;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0 || n > MAX_GRAMS) return 'bad';
+  return Math.round(n * 10) / 10;
+}
+
+/** "42" or "42.5" (no unit). */
+export const fmtG = (n: number) => new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 1 }).format(n);
 
 export const healthSettings = $state({ goal: DEFAULT_GOAL, weight: DEFAULT_WEIGHT, loaded: false });
 
@@ -102,7 +139,7 @@ export function dayTotals(
 
 // ---- Favourite foods and workout routines (kept as settings) ----------------
 
-export interface FavFood {
+export interface FavFood extends Macros {
   name: string;
   kcal: number;
 }

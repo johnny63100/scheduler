@@ -10,7 +10,8 @@
   import { api, type Meal, type MealSlot, type Workout } from '../lib/api';
   import { addDays, fmt, range, today, weekStart } from '../lib/dates';
   import {
-    EXERCISES, MAX_KCAL, MAX_MINUTES, SLOTS, dayTotals, estimateBurn, exerciseOf, fmtKcal, fmtNum, healthSettings,
+    EXERCISES, MACROS, MAX_GRAMS, MAX_KCAL, MAX_MINUTES, SLOTS, dayTotals, estimateBurn, exerciseOf, fmtG, fmtKcal, fmtNum, healthSettings,
+    hasMacros, macroTotals, parseGrams, type MacroKey, type Macros,
     loadHealthSettings, saveHealthSettings, slotForNow, slotOf,
     healthLists, loadHealthLists, saveFavorites, saveRoutines, sameFood, type WorkoutRoutine,
   } from '../lib/health.svelte';
@@ -35,7 +36,24 @@
   let foodKcal = $state('');
   let foodSlot = $state<MealSlot>(slotForNow());
   let foodEaten = $state(true);
+  /** Grams as typed; '' = not entered. */
+  let foodMacros = $state<Record<MacroKey, string>>({ carbs: '', protein: '', fat: '' });
   let foodInput: HTMLInputElement;
+
+  /** "탄 80g · 단 35g · 지 28g": only the values that were entered. */
+  const macroLine = (m: Macros) =>
+    MACROS.filter(({ id }) => typeof m[id] === 'number').map(({ id, short }) => `${t(short)} ${fmtG(m[id] as number)}g`).join(' · ');
+  const gramsText = (v: number | null | undefined) => (typeof v === 'number' ? String(v) : '');
+  /** Parsed grams for a meal, or null when one of them is not a valid number. */
+  function readMacros(src: Record<MacroKey, string | number | null | undefined>): Macros | null {
+    const out: Macros = {};
+    for (const { id } of MACROS) {
+      const g = parseGrams(src[id]);
+      if (g === 'bad') return null;
+      out[id] = g;
+    }
+    return out;
+  }
 
   // Add-exercise form. An empty calorie field means "use the estimate".
   let exKind = $state('walking');
@@ -72,7 +90,8 @@
       await saveFavorites(healthLists.favorites.filter((f) => !sameFood(f.name, name)));
       toast(t('hl.favRemoved', { name }));
     } else {
-      await saveFavorites([...healthLists.favorites, { name, kcal: Math.round(Number(foodKcal) || 0) }]);
+      const macros = readMacros(foodMacros) ?? {};
+      await saveFavorites([...healthLists.favorites, { name, kcal: Math.round(Number(foodKcal) || 0), ...macros }]);
       toast(t('hl.favAdded', { name }));
     }
   }
@@ -137,6 +156,8 @@
   const meals = $derived(weekMeals.filter((m) => m.date === day));
   const workouts = $derived(weekWorkouts.filter((w) => w.date === day));
   const totals = $derived(dayTotals(meals, workouts, healthSettings.goal));
+  /** Carbs, protein and fat of what was eaten today. */
+  const eatenMacros = $derived(macroTotals(meals.filter((m) => m.eaten)));
   /** What the day allows: the goal plus what exercise burned. */
   const allowance = $derived(healthSettings.goal + totals.burned);
   const scale = $derived(Math.max(allowance, totals.eaten + totals.planned, 1));
@@ -154,12 +175,12 @@
   );
 
   const recent = $derived.by(() => {
-    const byName = new Map<string, { name: string; kcal: number; count: number }>();
+    const byName = new Map<string, { name: string; kcal: number; count: number } & Macros>();
     for (const m of history) {
       const key = m.name.trim().toLowerCase();
       const seen = byName.get(key);
       // History is oldest first, so the latest calorie value wins.
-      byName.set(key, { name: m.name, kcal: m.kcal, count: (seen?.count ?? 0) + 1 });
+      byName.set(key, { name: m.name, kcal: m.kcal, carbs: m.carbs, protein: m.protein, fat: m.fat, count: (seen?.count ?? 0) + 1 });
     }
     return [...byName.values()].sort((a, b) => b.count - a.count).slice(0, 6);
   });
@@ -177,19 +198,23 @@
     }
     const kcal = Math.round(Number(foodKcal) || 0);
     if (!validKcal(kcal)) return toast(t('hl.invalidKcal'), 'error');
-    const meal: Meal = { id: 0, date: day, slot: foodSlot, name, kcal, eaten: foodEaten };
+    const macros = readMacros(foodMacros);
+    if (!macros) return toast(t('hl.invalidGrams'), 'error');
+    const meal: Meal = { id: 0, date: day, slot: foodSlot, name, kcal, eaten: foodEaten, ...macros };
     const ok = await mutate(api.saveMeal(meal), t('hl.mealAdded', { name }));
     if (ok !== undefined) {
       foodName = '';
       foodKcal = '';
+      foodMacros = { carbs: '', protein: '', fat: '' };
       kcalTouched = false;
       foodInput?.focus();
     }
   }
 
-  function pickRecent(r: { name: string; kcal: number }) {
+  function pickRecent(r: { name: string; kcal: number } & Macros) {
     foodName = r.name;
     foodKcal = String(r.kcal);
+    foodMacros = { carbs: gramsText(r.carbs), protein: gramsText(r.protein), fat: gramsText(r.fat) };
     kcalTouched = true;
     foodInput?.focus();
   }
@@ -202,7 +227,9 @@
     if (!name) return toast(t('hl.nameRequired'), 'error');
     const kcal = Math.round(Number(editingMeal.kcal) || 0);
     if (!validKcal(kcal)) return toast(t('hl.invalidKcal'), 'error');
-    const ok = await mutate(api.saveMeal({ ...editingMeal, name, kcal }), t('hl.saved'));
+    const macros = readMacros(editingMeal as Record<MacroKey, number | null | undefined>);
+    if (!macros) return toast(t('hl.invalidGrams'), 'error');
+    const ok = await mutate(api.saveMeal({ ...editingMeal, name, kcal, ...macros }), t('hl.saved'));
     if (ok !== undefined) editingMeal = null;
   }
 
@@ -302,16 +329,16 @@
   const pct = (n: number) => `${Math.max(0, Math.min(100, (n / scale) * 100))}%`;
 </script>
 
-{#snippet unitInput(value: string, set: (v: string) => void, unit: string, opts: { id?: string; placeholder?: string; label?: string; max?: number; onenter?: () => void })}
+{#snippet unitInput(value: string, set: (v: string) => void, unit: string, opts: { id?: string; placeholder?: string; label?: string; max?: number; step?: string; onenter?: () => void })}
   <div class="unit-input">
     <input
       id={opts.id}
       class="input tabular"
       type="number"
-      inputmode="numeric"
       min="0"
       max={opts.max}
-      step="1"
+      step={opts.step ?? '1'}
+      inputmode={opts.step ? 'decimal' : 'numeric'}
       placeholder={opts.placeholder ?? '0'}
       aria-label={opts.label}
       {value}
@@ -345,6 +372,11 @@
       <span class="faint small">
         {t('hl.formula', { goal: fmtNum(healthSettings.goal), eaten: fmtNum(totals.eaten), burned: fmtNum(totals.burned) })}
       </span>
+      {#if eatenMacros.any}
+        <span class="macro-sum tabular">
+          {#each MACROS as x (x.id)}<span><i>{t(x.short)}</i>{fmtG(eatenMacros[x.id])}<small>g</small></span>{/each}
+        </span>
+      {/if}
     </div>
     <div class="meter-wrap">
       <div class="meter" role="img" aria-label={t('hl.meterLabel', { eaten: fmtKcal(totals.eaten), allowance: fmtKcal(allowance) })}>
@@ -417,6 +449,14 @@
           <button class="icon-btn fav-btn" class:on={isFav} onclick={toggleFav} title={isFav ? t('hl.favRemove') : t('hl.favAdd')}><Star size={17} /></button>
           <button class="btn primary" onclick={addFood}><Plus size={17} /> {t('common.add')}</button>
         </div>
+        <div class="form-row macros" aria-label={t('hl.macros')}>
+          {#each MACROS as x (x.id)}
+            <label class="macro-field">
+              <span class="macro-label">{t(x.label)}</span>
+              {@render unitInput(foodMacros[x.id], (v) => (foodMacros[x.id] = v), 'g', { label: t(x.label), placeholder: '–', max: MAX_GRAMS, step: '0.1', onenter: addFood })}
+            </label>
+          {/each}
+        </div>
         {#if healthLists.favorites.length}
           <div class="recent">
             <span class="faint small">{t('hl.favorites')}</span>
@@ -467,7 +507,10 @@
               onclick={(e) => e.stopPropagation()}
               onchange={() => setEaten(m, !m.eaten)}
             />
-            <span class="item-name truncate">{m.name}</span>
+            <span class="item-main">
+              <span class="item-name truncate">{m.name}</span>
+              {#if hasMacros(m)}<span class="item-macros tabular">{macroLine(m)}</span>{/if}
+            </span>
             {#if !m.eaten}<span class="chip planned-chip">{t('hl.plannedBadge')}</span>{/if}
             <span class="item-kcal tabular">{fmtNum(m.kcal)}<small>kcal</small></span>
           </div>
@@ -579,6 +622,14 @@
         <label for="hl-slot">{t('hl.slot')}</label>
         <Select id="hl-slot" bind:value={editingMeal.slot} options={slotOptions} />
       </div>
+    </div>
+    <div class="form-row macros">
+      {#each MACROS as x (x.id)}
+        <div class="field grow">
+          <label for="hl-{x.id}">{t(x.label)}</label>
+          {@render unitInput(gramsText(editingMeal[x.id]), (v) => editingMeal && (editingMeal[x.id] = v === '' ? null : Number(v)), 'g', { id: `hl-${x.id}`, placeholder: '–', max: MAX_GRAMS, step: '0.1', onenter: saveMealEdit })}
+        </div>
+      {/each}
     </div>
     <div class="form-row">
       <div class="segmented">
@@ -948,6 +999,60 @@
   }
   .kcal-field {
     width: 120px;
+  }
+  .macros {
+    flex-wrap: nowrap;
+  }
+  .macro-field {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .macro-label {
+    flex: none;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .macro-field .unit-input {
+    flex: 1;
+    min-width: 0;
+  }
+  .macro-field .unit-input .input {
+    padding-right: 26px;
+  }
+  .macros .unit {
+    right: 10px;
+  }
+  .macro-sum {
+    display: flex;
+    gap: 12px;
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .macro-sum i {
+    font-style: normal;
+    font-weight: 600;
+    color: var(--muted);
+    margin-right: 4px;
+  }
+  .macro-sum small {
+    font-size: 11px;
+    color: var(--faint);
+    margin-left: 1px;
+  }
+  .item-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .item-macros {
+    font-size: 11.5px;
+    color: var(--faint);
   }
   .unit-input {
     position: relative;

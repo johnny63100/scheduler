@@ -16,10 +16,36 @@ pub struct Meal {
     pub kcal: i64,
     /// false = planned (going to eat it), true = already eaten.
     pub eaten: bool,
+    /// Carbohydrate, protein and fat in grams; None when not entered (rows from before these existed).
+    #[serde(default)]
+    pub carbs: Option<f64>,
+    #[serde(default)]
+    pub protein: Option<f64>,
+    #[serde(default)]
+    pub fat: Option<f64>,
 }
 
 impl Meal {
     pub const SLOTS: [&'static str; 4] = ["breakfast", "lunch", "dinner", "snack"];
+
+    /// Checks slot, calories and grams. Grams are rounded to 0.1 g.
+    pub fn checked(self) -> Result<Meal, String> {
+        let name = self.name.trim().to_string();
+        if name.is_empty() {
+            return Err("음식 이름 없음".into());
+        }
+        if !Self::SLOTS.contains(&self.slot.as_str()) || !(0..=MAX_KCAL).contains(&self.kcal) {
+            return Err("식사 정보 오류".into());
+        }
+        let grams = |g: Option<f64>| -> Result<Option<f64>, String> {
+            match g {
+                None => Ok(None),
+                Some(v) if v.is_finite() && (0.0..=MAX_GRAMS).contains(&v) => Ok(Some((v * 10.0).round() / 10.0)),
+                Some(_) => Err("탄단지 값 오류".into()),
+            }
+        };
+        Ok(Meal { name, carbs: grams(self.carbs)?, protein: grams(self.protein)?, fat: grams(self.fat)?, ..self })
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -37,12 +63,24 @@ pub struct Workout {
 /// Upper limits that catch typos (an extra zero) without getting in anyone's way.
 pub const MAX_KCAL: i64 = 20_000;
 pub const MAX_MINUTES: i64 = 24 * 60;
+/// Grams of carbs, protein or fat in one food.
+pub const MAX_GRAMS: f64 = 2_000.0;
 
-const MEAL_COLS: &str = "id, date, slot, name, kcal, eaten";
+const MEAL_COLS: &str = "id, date, slot, name, kcal, eaten, carbs, protein, fat";
 const WORKOUT_COLS: &str = "id, date, kind, minutes, kcal, note";
 
 fn meal_from_row(r: &Row) -> DbResult<Meal> {
-    Ok(Meal { id: r.get(0)?, date: parse_d(r.get(1)?), slot: r.get(2)?, name: r.get(3)?, kcal: r.get(4)?, eaten: r.get(5)? })
+    Ok(Meal {
+        id: r.get(0)?,
+        date: parse_d(r.get(1)?),
+        slot: r.get(2)?,
+        name: r.get(3)?,
+        kcal: r.get(4)?,
+        eaten: r.get(5)?,
+        carbs: r.get(6)?,
+        protein: r.get(7)?,
+        fat: r.get(8)?,
+    })
 }
 
 fn workout_from_row(r: &Row) -> DbResult<Workout> {
@@ -79,14 +117,14 @@ impl Db {
         let date = m.date.format(D_FMT).to_string();
         if m.id == 0 {
             self.conn.execute(
-                "INSERT INTO meals(date, slot, name, kcal, eaten, created_at) VALUES(?1, ?2, ?3, ?4, ?5, ?6)",
-                params![date, m.slot, m.name, m.kcal, m.eaten, now_ts()],
+                "INSERT INTO meals(date, slot, name, kcal, eaten, created_at, carbs, protein, fat) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                params![date, m.slot, m.name, m.kcal, m.eaten, now_ts(), m.carbs, m.protein, m.fat],
             )?;
             Ok(self.conn.last_insert_rowid())
         } else {
             self.conn.execute(
-                "UPDATE meals SET date=?1, slot=?2, name=?3, kcal=?4, eaten=?5 WHERE id=?6",
-                params![date, m.slot, m.name, m.kcal, m.eaten, m.id],
+                "UPDATE meals SET date=?1, slot=?2, name=?3, kcal=?4, eaten=?5, carbs=?6, protein=?7, fat=?8 WHERE id=?9",
+                params![date, m.slot, m.name, m.kcal, m.eaten, m.carbs, m.protein, m.fat, m.id],
             )?;
             Ok(m.id)
         }
@@ -151,6 +189,9 @@ mod tests {
             name: name.into(),
             kcal: 500,
             eaten,
+            carbs: None,
+            protein: None,
+            fat: None,
         };
         db.save_meal(&meal("2026-10-08", "yesterday", true)).unwrap();
         let salad = db.save_meal(&meal("2026-10-09", "salad", false)).unwrap();
@@ -171,9 +212,25 @@ mod tests {
     }
 
     #[test]
+    fn macros_are_optional_and_kept() {
+        let (db, path) = temp_db();
+        let old: Meal = serde_json::from_str(r#"{"id":0,"date":"2026-12-22","slot":"lunch","name":"필라프","kcal":820,"eaten":true}"#).unwrap();
+        assert!(old.carbs.is_none());
+        db.save_meal(&old).unwrap();
+        let with = Meal { carbs: Some(95.04), protein: Some(28.0), fat: Some(31.5), ..old.clone() }.checked().unwrap();
+        assert_eq!(with.carbs, Some(95.0));
+        db.save_meal(&with).unwrap();
+        let day = db.meals_between(d("2026-12-22"), d("2026-12-22")).unwrap();
+        assert_eq!((day[0].carbs, day[1].carbs, day[1].protein, day[1].fat), (None, Some(95.0), Some(28.0), Some(31.5)));
+        assert!(Meal { fat: Some(-1.0), ..old.clone() }.checked().is_err());
+        assert!(Meal { protein: Some(f64::NAN), ..old }.checked().is_err());
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
     fn food_book_keeps_each_food_once_with_its_latest_calories() {
         let (db, path) = temp_db();
-        let meal = |name: &str, kcal| Meal { id: 0, date: d("2026-10-09"), slot: "lunch".into(), name: name.into(), kcal, eaten: true };
+        let meal = |name: &str, kcal| Meal { id: 0, date: d("2026-10-09"), slot: "lunch".into(), name: name.into(), kcal, eaten: true, carbs: None, protein: None, fat: None };
         db.save_meal(&meal("김밥", 400)).unwrap();
         db.save_meal(&meal("라면", 500)).unwrap();
         db.save_meal(&meal("김밥 ", 450)).unwrap();

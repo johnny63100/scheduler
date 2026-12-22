@@ -185,15 +185,16 @@ export function installMock() {
   ];
   const meals: Meal[] = [];
   const workouts: Workout[] = [];
-  const foods: [Meal['slot'], string, number][] = [
-    ['breakfast', 'Greek yogurt & granola', 320], ['breakfast', '아메리카노', 10], ['lunch', '김밥', 450],
-    ['lunch', 'Chicken salad', 420], ['dinner', '된장찌개 & 밥', 620], ['snack', 'Banana', 105], ['dinner', 'Salmon bowl', 680],
+  // [slot, name, kcal, carbs, protein, fat] (grams; null = not entered)
+  const foods: [Meal['slot'], string, number, number | null, number | null, number | null][] = [
+    ['breakfast', 'Greek yogurt & granola', 320, 42, 18, 9], ['breakfast', '아메리카노', 10, null, null, null], ['lunch', '김밥', 450, 72, 14, 11.5],
+    ['lunch', 'Chicken salad', 420, 18, 38, 21], ['dinner', '된장찌개 & 밥', 620, 95, 24, 14], ['snack', 'Banana', 105, 27, 1.3, 0.4], ['dinner', 'Salmon bowl', 680, 70, 40, 24],
   ];
   for (let d = -6; d <= 1; d++) {
     const day = addDays(t, d);
-    foods.forEach(([slot, name, kcal], i) => {
+    foods.forEach(([slot, name, kcal, carbs, protein, fat], i) => {
       if ((i + d) % 3 === 0 && d !== 0) return;
-      meals.push({ id: 5000 + (d + 6) * 10 + i, date: day, slot, name, kcal, eaten: d < 0 || (d === 0 && slot !== 'dinner') });
+      meals.push({ id: 5000 + (d + 6) * 10 + i, date: day, slot, name, kcal, eaten: d < 0 || (d === 0 && slot !== 'dinner'), carbs, protein, fat });
     });
     if (d <= 0 && d % 2 === 0) workouts.push({ id: 6000 + d + 6, date: day, kind: d === 0 ? 'running' : 'walking', minutes: d === 0 ? 30 : 45, kcal: d === 0 ? 294 : 158, note: '' });
   }
@@ -229,7 +230,15 @@ export function installMock() {
     book(3006, '어떤 물질의 사랑', '천선란', 'want'),
     book(3007, 'Klara and the Sun', 'Kazuo Ishiguro', 'want'),
   ];
-  const settings: Record<string, string> = { 'expense.currency': 'KRW', 'expense.budget': '1200000' };
+  const ym = (months: number) => { const d = new Date(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 1 + months, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  const settings: Record<string, string> = {
+    'expense.currency': 'KRW', 'expense.budget': '1200000',
+    'expense.fixed': JSON.stringify([
+      { id: 'fnet', name: '넷플릭스', amount: 13500, category: 'bills', day: 5 },
+      { id: 'fphone', name: '휴대폰 요금', amount: 55000, category: 'bills', day: 25 },
+      { id: 'fmac', name: '맥북 할부', amount: 150000, category: 'shopping', day: 15, start: ym(-2), count: 12 },
+    ]),
+  };
   const previewLocale = new URLSearchParams(location.search).get('locale');
   if (previewLocale) settings['ui.locale'] = previewLocale;
   let tracker = { paused: false, idle_threshold_secs: 300, tracked_apps: ['Code', 'Google Chrome'] };
@@ -397,11 +406,11 @@ export function installMock() {
         expenses.push({ ...a.expense, id: nextId }); return nextId++;
       }
       case 'pay_fixed': {
-        const f = (JSON.parse(settings['expense.fixed'] || '[]') as { id: string; name: string; amount: number; category: string; day: number }[]).find((x) => x.id === a.id);
+        const f = (JSON.parse(settings['expense.fixed'] || '[]') as { id: string; name: string; amount: number; category: string; day: number; start?: string; count?: number }[]).find((x) => x.id === a.id);
         if (!f) throw 'not found';
         const id = nextId++;
         const last = new Date(Number(a.month.slice(0, 4)), Number(a.month.slice(5, 7)), 0).getDate();
-        expenses.push({ id, amount: f.amount, category: f.category, date: `${a.month}-${String(Math.min(f.day, last)).padStart(2, '0')}`, note: f.name, kind: 'expense' });
+        expenses.push({ id, amount: f.amount, category: f.category, date: `${a.month}-${String(Math.min(f.day, last)).padStart(2, '0')}`, note: f.start && f.count ? `${f.name} (${(Number(a.month.slice(0, 4)) - Number(f.start.slice(0, 4))) * 12 + Number(a.month.slice(5, 7)) - Number(f.start.slice(5, 7)) + 1}/${f.count})` : f.name, kind: 'expense' });
         const paid = JSON.parse(settings['expense.fixedPaid'] || '{}');
         (paid[a.month] ??= {})[a.id] = id;
         settings['expense.fixedPaid'] = JSON.stringify(paid);

@@ -200,7 +200,10 @@ CREATE TABLE IF NOT EXISTS meals (
     name       TEXT    NOT NULL,
     kcal       INTEGER NOT NULL DEFAULT 0,
     eaten      INTEGER NOT NULL DEFAULT 1,
-    created_at INTEGER NOT NULL
+    created_at INTEGER NOT NULL,
+    carbs      REAL,
+    protein    REAL,
+    fat        REAL
 );
 CREATE INDEX IF NOT EXISTS idx_meals_date ON meals(date);
 
@@ -708,6 +711,15 @@ fn migrate(conn: &Connection) -> DbResult<()> {
             "ALTER TABLE commissions ADD COLUMN platform TEXT NOT NULL DEFAULT '';
              ALTER TABLE commissions ADD COLUMN fee_kind TEXT NOT NULL DEFAULT 'percent';
              ALTER TABLE commissions ADD COLUMN fee REAL NOT NULL DEFAULT 0;",
+        )?;
+    }
+    // Carbs, protein and fat on meals (grams, empty for older rows).
+    let has_meal_macros = conn.prepare("SELECT 1 FROM pragma_table_info('meals') WHERE name = 'carbs'")?.exists([])?;
+    if !has_meal_macros {
+        conn.execute_batch(
+            "ALTER TABLE meals ADD COLUMN carbs REAL;
+             ALTER TABLE meals ADD COLUMN protein REAL;
+             ALTER TABLE meals ADD COLUMN fat REAL;",
         )?;
     }
     Ok(())
