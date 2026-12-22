@@ -466,6 +466,7 @@
       </div>
     </div>
     <button class="btn" type="submit" id="ev-submit">일정 추가</button>
+    <button class="btn ghost" type="button" id="ev-done" hidden>완료</button>
     <button class="btn danger" type="button" id="ev-delete" hidden>삭제</button>
   </form>
   <form id="f-todo" hidden>
@@ -833,6 +834,8 @@ function allEvents() {
     const p = r.payload;
     if (r.kind === 'delete_event') {
       list = list.filter((e) => !(p.scope === 'all' || !e.repeats ? e.id === p.id : sameOcc(e, p)));
+    } else if (r.kind === 'set_event_done') {
+      list = list.map((e) => ((p.scope === 'all' || !e.repeats ? e.id === p.id : sameOcc(e, p)) ? { ...e, cancelled: p.done, pending: !r.applied_at } : e));
     } else if (r.kind === 'update_event') {
       list = list.map((e) => {
         if (sameOcc(e, p)) return { ...e, ...fromForm(p), color: p.color ?? e.color, tags: p.tags ?? e.tags, reminder: p.reminder, pending: !r.applied_at };
@@ -1923,10 +1926,13 @@ function openSheet(ev = null) {
   showKinds(['event', 'todo']);
   const f = $('#f-event');
   f.reset();
-  editing = ev ? { id: ev.id, occurrence: ev.occurrence ?? null, repeats: !!ev.repeats, inboxId: ev.inboxId ?? null } : null;
+  editing = ev ? { id: ev.id, occurrence: ev.occurrence ?? null, repeats: !!ev.repeats, inboxId: ev.inboxId ?? null, cancelled: !!ev.cancelled } : null;
   $('#kind-seg').hidden = !!ev;
   $('#sheet-title').hidden = !ev;
   $('#ev-delete').hidden = !ev;
+  // Complete only for events the PC already has (a waiting new event has no id yet).
+  $('#ev-done').hidden = !ev || typeof ev.id !== 'number' || !!ev.inboxId;
+  $('#ev-done').textContent = ev?.cancelled ? '완료 취소' : '완료';
   $('#scope').hidden = !ev?.repeats;
   $('#ev-submit').textContent = ev ? '저장' : '일정 추가';
   setScope('one');
@@ -2026,6 +2032,15 @@ $('#ev-delete').onclick = async () => {
     : await send('delete_event', { id: editing.id, occurrence: editing.occurrence, scope: editing.repeats ? scope : 'all', title: $('#f-event').title.value });
   $('#ev-delete').disabled = false;
   if (ok) { closeSheet(); toast('삭제 요청을 보냈어요'); }
+};
+
+$('#ev-done').onclick = async () => {
+  if (!editing || editing.inboxId) return;
+  const done = !editing.cancelled;
+  $('#ev-done').disabled = true;
+  const ok = await send('set_event_done', { id: editing.id, occurrence: editing.occurrence, scope: editing.repeats ? scope : 'all', done, title: $('#f-event').title.value });
+  $('#ev-done').disabled = false;
+  if (ok) { closeSheet(); toast(done ? '완료 처리' : '완료 취소'); }
 };
 
 // Kind of todo being added: a task, a goal, a pin, or (with a parent) a goal's step.

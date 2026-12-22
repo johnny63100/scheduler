@@ -489,6 +489,16 @@ fn scope_one() -> Scope {
     Scope::One
 }
 
+/// Complete / not complete for an event shown on the phone.
+#[derive(Deserialize)]
+struct EventDone {
+    id: i64,
+    occurrence: Option<NaiveDate>,
+    #[serde(default = "scope_one")]
+    scope: Scope,
+    done: bool,
+}
+
 #[derive(Deserialize)]
 struct NewTodo {
     title: String,
@@ -629,6 +639,14 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
         "delete_event" => {
             let r: RemoveEvent = parse(&item.payload)?;
             db.delete_event(r.id, r.occurrence, r.scope).map(|_| ()).map_err(|e| e.to_string())
+        }
+        "set_event_done" => {
+            let r: EventDone = parse(&item.payload)?;
+            match db.set_event_done(r.id, r.occurrence, r.scope, r.done) {
+                Ok(true) => Ok(()),
+                Ok(false) => Err("PC에서 이미 삭제된 일정".into()),
+                Err(e) => Err(e.to_string()),
+            }
         }
         "add_todo" => {
             let n: NewTodo = parse(&item.payload)?;
@@ -908,6 +926,29 @@ mod tests {
         assert_eq!(on(day2).len(), 1);
         assert_eq!(on(day2)[0]["title"], "하루만");
         assert!(on(day3).is_empty());
+
+        // Complete: a single event, then one day of the series, then the whole series.
+        apply(&db, &item("add_event", json!({ "title": "병원", "start_date": today, "start_time": "15:00" }))).unwrap();
+        let single = db.events_between(today, today).unwrap().into_iter().find(|e| e.title == "병원").unwrap().id;
+        let single_done = |db: &Db| db.events_between(today, today).unwrap().iter().find(|e| e.id == single).unwrap().cancelled;
+        apply(&db, &item("set_event_done", json!({ "id": single, "done": true }))).unwrap();
+        assert!(single_done(&db));
+        apply(&db, &item("set_event_done", json!({ "id": single, "done": false }))).unwrap();
+        assert!(!single_done(&db));
+        let day4 = today + chrono::Duration::days(3);
+        let day5 = today + chrono::Duration::days(4);
+        apply(&db, &item("set_event_done", json!({ "id": sid, "occurrence": day4, "scope": "one", "done": true }))).unwrap();
+        let d4 = db.events_between(day4, day4).unwrap();
+        assert_eq!(d4.len(), 1);
+        assert!(d4[0].cancelled && d4[0].repeat.is_none() && d4[0].title == "매일");
+        assert_eq!(d4[0].start, day4.and_hms_opt(8, 0, 0).unwrap());
+        assert!(!db.events_between(day5, day5).unwrap()[0].cancelled);
+        // A day already removed from the series is reported, not recreated.
+        assert!(apply(&db, &item("set_event_done", json!({ "id": sid, "occurrence": day3, "scope": "one", "done": true }))).is_err());
+        assert!(db.events_between(day3, day3).unwrap().is_empty());
+        apply(&db, &item("set_event_done", json!({ "id": sid, "occurrence": day5, "scope": "all", "done": true }))).unwrap();
+        assert!(db.events_between(day5, day5).unwrap()[0].cancelled);
+        assert!(apply(&db, &item("set_event_done", json!({ "id": 987654, "done": true }))).is_err());
     }
 
     #[test]

@@ -922,6 +922,27 @@ impl Db {
         }
     }
 
+    /// Marks an event complete (struck through, kept on the calendar) or not.
+    /// For one day of a repeating event with `Scope::One`, that day is detached into its own event first,
+    /// like the PC's "just this one". Returns false if the event or that day no longer exists.
+    pub fn set_event_done(&self, id: i64, occurrence: Option<NaiveDate>, scope: Scope, done: bool) -> DbResult<bool> {
+        let Some(stored) = self.event(id)? else { return Ok(false) };
+        match (occurrence, stored.repeat.is_some(), scope) {
+            (Some(day), true, Scope::One) => {
+                if stored.exdates.contains(&day) || day < stored.start.date() {
+                    return Ok(false);
+                }
+                let start = day.and_time(stored.start.time());
+                let end = start + (stored.end - stored.start);
+                self.save_event(&Event { start, end, occurrence: Some(day), cancelled: done, ..stored }, Scope::One)?;
+            }
+            _ => {
+                self.conn.execute("UPDATE events SET cancelled=?1 WHERE id=?2", params![done, id])?;
+            }
+        }
+        Ok(true)
+    }
+
     fn add_exdate(&self, series: &Event, day: NaiveDate) -> DbResult<()> {
         let mut exdates = series.exdates.clone();
         if !exdates.contains(&day) {

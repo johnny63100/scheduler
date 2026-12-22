@@ -3,7 +3,7 @@
 --
 -- 구조
 --   nora_snapshot : PC 앱이 올리는 "지금 상태" (일정·할 일). 사용자당 한 줄.
---   nora_inbox    : 휴대폰에서 보낸 요청 (일정 추가, 할 일 추가, 할 일 체크).
+--   nora_inbox    : 휴대폰에서 보낸 요청 (일정 추가·완료, 할 일 추가, 할 일 체크).
 --                   PC 앱이 읽어서 반영한 뒤 applied_at 을 채워요.
 -- 모든 행은 로그인한 본인(auth.uid())만 읽고 쓸 수 있어요.
 
@@ -16,7 +16,7 @@ create table if not exists public.nora_snapshot (
 create table if not exists public.nora_inbox (
   id         bigint generated always as identity primary key,
   owner      uuid not null default auth.uid() references auth.users on delete cascade,
-  kind       text not null check (kind in ('add_event', 'update_event', 'delete_event', 'add_todo', 'set_todo_done', 'save_meal', 'delete_meal', 'save_workout', 'delete_workout', 'save_expense', 'delete_expense', 'add_sticky', 'delete_sticky', 'pay_fixed', 'unpay_fixed', 'add_installment')),
+  kind       text not null check (kind in ('add_event', 'update_event', 'delete_event', 'add_todo', 'set_todo_done', 'save_meal', 'delete_meal', 'save_workout', 'delete_workout', 'save_expense', 'delete_expense', 'add_sticky', 'delete_sticky', 'pay_fixed', 'unpay_fixed', 'add_installment', 'set_event_done')),
   payload    jsonb not null,
   created_at timestamptz not null default now(),
   applied_at timestamptz,
@@ -53,4 +53,4 @@ end $$;
 -- 이미 예전 버전을 실행했다면: 일정 수정·삭제, 식단·운동·가계부·메모·고정 지출 요청도 받도록 허용 목록을 넓혀요.
 alter table public.nora_inbox drop constraint if exists nora_inbox_kind_check;
 alter table public.nora_inbox add constraint nora_inbox_kind_check
-  check (kind in ('add_event', 'update_event', 'delete_event', 'add_todo', 'set_todo_done', 'save_meal', 'delete_meal', 'save_workout', 'delete_workout', 'save_expense', 'delete_expense', 'add_sticky', 'delete_sticky', 'pay_fixed', 'unpay_fixed', 'add_installment'));
+  check (kind in ('add_event', 'update_event', 'delete_event', 'add_todo', 'set_todo_done', 'save_meal', 'delete_meal', 'save_workout', 'delete_workout', 'save_expense', 'delete_expense', 'add_sticky', 'delete_sticky', 'pay_fixed', 'unpay_fixed', 'add_installment', 'set_event_done'));
