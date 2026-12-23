@@ -417,6 +417,7 @@
     <button data-tab="calendar" class="on">일정</button>
     <button data-tab="todos">할 일</button>
     <button data-tab="notes">메모</button>
+    <button data-tab="health">식단</button>
     <button data-tab="money">가계부</button>
     <i class="tab-ind" aria-hidden="true"></i>
   </nav>
@@ -660,7 +661,7 @@ async function boot() {
   show('v-main');
   $('#m-who').textContent = user.email;
   const hashTab = location.hash.slice(1);
-  if (['todos', 'notes', 'money'].includes(hashTab)) goTab(hashTab);
+  if (['todos', 'notes', 'health', 'money'].includes(hashTab)) goTab(hashTab);
   if (app && !justSignedIn && !app.hasSession()) toast('홈 화면 위젯을 쓰려면 메뉴에서 로그아웃 후 다시 로그인해 주세요');
   await load();
   subscribe();
