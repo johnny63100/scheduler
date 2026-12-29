@@ -17,6 +17,7 @@ export const ja: Record<Key, string> = {
   'nav.firsts': "はじめて100",
   'nav.habits': "習慣",
   'hb.unitTimes': "回",
+  'hb.drag': "ドラッグで並べ替え",
   'hb.subtitle': "毎日つみかさねる小さなこと",
   'hb.week': "週間",
   'hb.today': "今日",

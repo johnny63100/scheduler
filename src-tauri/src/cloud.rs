@@ -503,6 +503,11 @@ fn snapshot(db: &Db) -> db::DbResult<Value> {
 // ---- inbox ------------------------------------------------------------------
 
 #[derive(Deserialize)]
+struct Reorder {
+    ids: Vec<i64>,
+}
+
+#[derive(Deserialize)]
 struct HabitCount {
     id: i64,
     day: NaiveDate,
@@ -786,6 +791,10 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
             }
             db.save_routine(&crate::routines::Routine { title, group_id: group, ..r }).map(|_| ()).map_err(|e| e.to_string())
         }
+        "reorder_habits" => {
+            let r: Reorder = parse(&item.payload)?;
+            db.reorder_routines(&r.ids).map_err(|e| e.to_string())
+        }
         "delete_habit" => {
             let r: ById = parse(&item.payload)?;
             db.delete_routine(r.id).map_err(|e| e.to_string())
@@ -992,6 +1001,11 @@ mod tests {
         let snap = snapshot(&db).unwrap();
         assert_eq!(snap["habits"][0]["title"], "물 마시기");
         assert_eq!(snap["habits"].as_array().unwrap().len(), 1);
+        apply(&db, &item("save_habit", json!({ "id": 0, "title": "일기" }))).unwrap();
+        let second = db.routines().unwrap()[1].id;
+        apply(&db, &item("reorder_habits", json!({ "ids": [second, h.id] }))).unwrap();
+        assert_eq!(snapshot(&db).unwrap()["habits"][0]["title"], "일기");
+        apply(&db, &item("delete_habit", json!({ "id": second }))).unwrap();
         apply(&db, &item("delete_habit", json!({ "id": h.id }))).unwrap();
         assert!(db.routines().unwrap().is_empty());
     }

@@ -368,6 +368,11 @@
   .hsub button { border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--faint); padding: 2px 0; }
   .hsub button.on { color: var(--text); box-shadow: inset 0 -1.5px 0 var(--text); }
   .hsub small { font-weight: 500; color: var(--muted); margin-left: 2px; }
+  .hsub .spacer { flex: 1; }
+  .hcard.sorting { padding: 8px 0; }
+  .hcard.sorting .hhead { margin-bottom: 0; align-items: center; }
+  .hmove { display: flex; gap: 6px; flex: none; }
+  .hmove button { width: 38px; height: 34px; border: 1px solid var(--text); background: none; font: inherit; font-size: 16px; color: var(--text); }
   .hchips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
   .hchips button { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--surface-3); background: none; color: var(--text); font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 999px; }
   .hchips button i { width: 7px; height: 7px; border-radius: 50%; }
@@ -2187,6 +2192,7 @@ const FIRST_IDEAS = [["혼자 회전초밥집 가기","음식",["밖","혼자","
 const TODO_VIEWS = ['tasks', 'habits', 'goals', 'firsts'];
 const TODO_VIEW_NAMES = { tasks: '할 일', habits: '습관', goals: '목표', firsts: '처음 100' };
 let habitSub = 'week';      // week | today | overall
+let habitSorting = false;   // ↑↓ buttons instead of stamps
 let habitGroup = 'all';
 let firstSub = 'done';      // done | todo
 const hLocal = new Map();   // `${id}|${day}` → count shown before the request is stored
@@ -2194,7 +2200,25 @@ let hQueue = Promise.resolve();
 const MON_DOW = ['월', '화', '수', '목', '금', '토', '일'];
 
 function habitList() {
-  return healthList('habits', 'save_habit', 'delete_habit', snapshot).filter((h) => h.title);
+  const list = healthList('habits', 'save_habit', 'delete_habit', snapshot).filter((h) => h.title);
+  // A new order sent from here, until the PC has it.
+  const r = [...pending()].reverse().find((x) => x.kind === 'reorder_habits' && !x.error);
+  if (!r) return list;
+  const rank = (h) => { const i = r.payload.ids.indexOf(h.id); return i < 0 ? 1e9 : i; };
+  return list.map((h, i) => [h, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
+}
+/** Moves a habit up or down one place and sends the whole order. */
+async function moveHabit(id, dir) {
+  const ids = habitList().map((h) => h.id).filter((x) => typeof x === 'number');
+  const i = ids.indexOf(id), j = i + dir;
+  if (i < 0 || j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  const w = inbox.find((r) => r.kind === 'reorder_habits' && !r.applied_at);
+  if (w) {
+    const { data } = await sb.from('nora_inbox').update({ payload: { ids } }).eq('id', w.id).is('applied_at', null).select();
+    if (data?.length) { w.payload = { ids }; return render(); }
+  }
+  await send('reorder_habits', { ids });
 }
 function habitCounts() {
   const m = new Map();
@@ -2278,7 +2302,7 @@ function habitsHtml() {
   if (habitGroup !== 'all' && !groups.some((g) => g.id === habitGroup)) habitGroup = 'all';
   const shown = all.filter((h) => habitGroup === 'all' || h.group_id === habitGroup);
   const active = shown.filter((h) => h.active !== false);
-  let html = `<div class="hsub">${[['week', '주간'], ['today', '오늘'], ['overall', '전체']].map(([k, n]) => `<button data-hsub="${k}" class="${habitSub === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  let html = `<div class="hsub">${[['week', '주간'], ['today', '오늘'], ['overall', '전체']].map(([k, n]) => `<button data-hsub="${k}" class="${habitSub === k ? 'on' : ''}">${n}</button>`).join('')}${habitSub === 'week' && all.length > 1 ? `<span class="spacer"></span><button data-hsort class="${habitSorting ? 'on' : ''}">${habitSorting ? '완료' : '순서'}</button>` : ''}</div>`;
   if (groups.length) html += `<div class="hchips"><button data-hgroup="all" class="${habitGroup === 'all' ? 'on' : ''}">전체</button>${groups.map((g) => `<button data-hgroup="${g.id}" class="${habitGroup === g.id ? 'on' : ''}"><i style="background:${hex(g.color)}"></i>${esc(g.name)}</button>`).join('')}</div>`;
   if (!snapshot?.habits) return html + `<div class="empty">PC 앱 업데이트 후 표시</div>`;
   if (!shown.length) return html + `<div class="empty">습관 없음 · + 로 추가</div>`;
@@ -2293,7 +2317,8 @@ function habitsHtml() {
         const cls = [f >= 1 ? 'full' : '', hDue(h, d) ? '' : 'off', d > today ? 'future' : '', d === today ? 'now' : ''].join(' ');
         return `<button class="stamp ${cls}" data-hstamp="${h.id}" data-day="${d}" style="--f:${f}" ${d > today ? 'disabled' : ''}><small>${MON_DOW[i]}</small><span>${f >= 1 ? CHECK_SVG : hTarget(h) > 1 && n ? n : ''}</span></button>`;
       }).join('');
-      html += `<div class="hcard ${h.active === false ? 'paused' : ''}" style="--hc:${hex(hColor(h))}"><div class="hhead" data-hopen="${h.id}"><b>${esc(h.title)}</b>${wait(h)}<small>${hDaysLabel(h.weekdays)}${hTarget(h) > 1 ? ` · ${hTarget(h)}${h.unit ? esc(h.unit) : '회'}` : ''}</small></div><div class="hweek">${cells}</div></div>`;
+      const sortBtns = typeof h.id === 'number' ? `<span class="hmove"><button data-hmove="${h.id}" data-dir="-1" aria-label="위로">↑</button><button data-hmove="${h.id}" data-dir="1" aria-label="아래로">↓</button></span>` : '';
+      html += `<div class="hcard ${h.active === false ? 'paused' : ''} ${habitSorting ? 'sorting' : ''}" style="--hc:${hex(hColor(h))}"><div class="hhead" ${habitSorting ? '' : `data-hopen="${h.id}"`}><b>${esc(h.title)}</b>${wait(h)}${habitSorting ? sortBtns : `<small>${hDaysLabel(h.weekdays)}${hTarget(h) > 1 ? ` · ${hTarget(h)}${h.unit ? esc(h.unit) : '회'}` : ''}</small>`}</div>${habitSorting ? '' : `<div class="hweek">${cells}</div>`}</div>`;
     }
   } else if (habitSub === 'today') {
     const due = active.filter((h) => hDue(h, today));
@@ -2526,7 +2551,9 @@ document.addEventListener('click', async (e) => {
   if (!t.closest) return;
   // 할 일 page
   if (t.closest('#p-todos')) {
-    const hs = t.closest('[data-hsub]'); if (hs) { habitSub = hs.dataset.hsub; return renderTodos(); }
+    const hs = t.closest('[data-hsub]'); if (hs) { habitSub = hs.dataset.hsub; habitSorting = false; return renderTodos(); }
+    if (t.closest('[data-hsort]')) { habitSorting = !habitSorting; return renderTodos(); }
+    const hmv = t.closest('[data-hmove]'); if (hmv) return moveHabit(Number(hmv.dataset.hmove), Number(hmv.dataset.dir));
     const hg = t.closest('[data-hgroup]'); if (hg) { habitGroup = hg.dataset.hgroup === 'all' ? 'all' : Number(hg.dataset.hgroup); return renderTodos(); }
     const hl = habitList();
     const byId = (v) => hl.find((h) => String(h.id) === v);

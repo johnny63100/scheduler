@@ -21,6 +21,21 @@
   let statsId = $state<number | null>(null);
   let editing = $state<Routine | null>(null);
   let counting = $state<{ h: Routine; day: string } | null>(null);
+  let dragFrom = $state<number | null>(null);
+  let dragOver = $state<number | null>(null);
+
+  /** Puts the dragged habit where the one it was dropped on is. */
+  async function drop(target: number) {
+    const from = dragFrom;
+    dragFrom = dragOver = null;
+    if (from === null || from === target) return;
+    const ids = habits.map((h) => h.id).filter((id) => id !== from);
+    const at = ids.indexOf(target);
+    const down = habits.findIndex((h) => h.id === from) < habits.findIndex((h) => h.id === target);
+    ids.splice(down ? at + 1 : at, 0, from);
+    habits = ids.map((id) => habits.find((h) => h.id === id)!);
+    await mutate(api.reorderRoutines(ids));
+  }
 
   const todayStr = $derived((data.version, today()));
   $effect(() => {
@@ -140,8 +155,14 @@
         {#each weekDays as d, i (d)}<span class="dh" class:now={d === todayStr}>{dayNames[i]}<small>{parseYmd(d).getDate()}</small></span>{/each}
       </div>
       {#each shown as h (h.id)}
-        <div class="wrow" class:paused={!h.active} style:--hc={c(h)}>
-          <button class="hname" onclick={() => (editing = { ...h, weekdays: [...h.weekdays] })}>
+        <div class="wrow" class:paused={!h.active} class:drop-target={dragOver === h.id && dragFrom !== null && dragFrom !== h.id} class:dragging={dragFrom === h.id} style:--hc={c(h)}
+          draggable="true" role="listitem"
+          ondragstart={(e) => { dragFrom = h.id; e.dataTransfer?.setData('text/plain', String(h.id)); }}
+          ondragover={(e) => { e.preventDefault(); dragOver = h.id; }}
+          ondragleave={() => dragOver === h.id && (dragOver = null)}
+          ondrop={(e) => { e.preventDefault(); drop(h.id); }}
+          ondragend={() => { dragFrom = null; dragOver = null; }}>
+          <button class="hname" title={t('hb.drag')} onclick={() => (editing = { ...h, weekdays: [...h.weekdays] })}>
             <b>{h.title}</b><small>{daysLabel(h.weekdays)}{h.target > 1 ? ` · ${goalLabel(h)}` : ''}{!h.active ? ` · ${t('hb.paused')}` : ''}</small>
           </button>
           {#each weekDays as d (d)}
@@ -315,6 +336,9 @@
   .wrow { display: grid; grid-template-columns: minmax(160px, 1fr) repeat(7, 56px); align-items: center; border-bottom: 1px dashed var(--border); min-height: 54px; }
   .wrow.head { min-height: 40px; border-bottom: 1px solid var(--border); }
   .wrow.paused { opacity: .5; }
+  .wrow:not(.head) { cursor: grab; }
+  .wrow.dragging { opacity: .4; }
+  .wrow.drop-target { box-shadow: inset 0 2px 0 var(--text); }
   .dh { text-align: center; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; line-height: 1.25; }
   .dh small { font-size: 11px; color: var(--faint); }
   .dh.now { color: var(--text); font-weight: 700; }
