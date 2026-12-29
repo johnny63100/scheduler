@@ -735,6 +735,13 @@ pub(crate) fn migrate(conn: &Connection) -> DbResult<()> {
     let has_habit_link = conn.prepare("SELECT 1 FROM pragma_table_info('routines') WHERE name = 'link'")?.exists([])?;
     if !has_habit_link {
         conn.execute_batch("ALTER TABLE routines ADD COLUMN link TEXT NOT NULL DEFAULT ''")?;
+        // The links this user asked for, set once: water, PT, and own workouts (a bit lighter).
+        conn.execute_batch(
+            r#"UPDATE routines SET link = '{"type":"water"}' WHERE title LIKE '%물%' AND target > 1;
+               UPDATE routines SET link = '{"type":"exercise","kind":"strength","minutes":50}' WHERE title LIKE '%PT%';
+               UPDATE routines SET link = '{"type":"exercise","kind":"strength","minutes":50,"met":3.5}'
+                   WHERE replace(title, ' ', '') LIKE '%개인운동%';"#,
+        )?;
     }
     let has_workout_habit = conn.prepare("SELECT 1 FROM pragma_table_info('workouts') WHERE name = 'habit_id'")?.exists([])?;
     if !has_workout_habit {

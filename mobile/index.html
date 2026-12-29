@@ -2448,7 +2448,10 @@ function linkFromForm(f) {
   if (!v) return '';
   if (v === 'water') return JSON.stringify({ type: 'water' });
   if (v.startsWith('routine:')) return JSON.stringify({ type: 'routine', id: Number(v.slice(8)) });
-  return JSON.stringify({ type: 'exercise', kind: v.slice(3), minutes: Math.max(1, Math.round(Number(f.link_minutes.value) || 60)) });
+  const old = linkOf(sheet2?.h ?? {});
+  const kind = v.slice(3);
+  // An own intensity set on the PC stays while the exercise stays the same.
+  return JSON.stringify({ type: 'exercise', kind, minutes: Math.max(1, Math.round(Number(f.link_minutes.value) || 60)), ...(old.kind === kind && old.met ? { met: old.met } : {}) });
 }
 function drawHabitDays() {
   const e = sheet2?.h;

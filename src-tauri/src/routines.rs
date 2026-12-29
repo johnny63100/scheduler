@@ -69,12 +69,18 @@ fn normalize_link(raw: &str) -> String {
     match v["type"].as_str() {
         Some("water") => r#"{"type":"water"}"#.into(),
         Some("routine") if v["id"].is_i64() => serde_json::json!({ "type": "routine", "id": v["id"] }).to_string(),
-        Some("exercise") => serde_json::json!({
-            "type": "exercise",
-            "kind": v["kind"].as_str().unwrap_or("strength"),
-            "minutes": v["minutes"].as_i64().unwrap_or(60).clamp(1, crate::health::MAX_MINUTES),
-        })
-        .to_string(),
+        Some("exercise") => {
+            let mut j = serde_json::json!({
+                "type": "exercise",
+                "kind": v["kind"].as_str().unwrap_or("strength"),
+                "minutes": v["minutes"].as_i64().unwrap_or(60).clamp(1, crate::health::MAX_MINUTES),
+            });
+            // Optional own intensity (lighter or harder than the preset).
+            if let Some(met) = v["met"].as_f64().filter(|m| (0.5..=20.0).contains(m)) {
+                j["met"] = met.into();
+            }
+            j.to_string()
+        }
         _ => String::new(),
     }
 }
@@ -180,13 +186,13 @@ impl Db {
     fn log_habit_workouts(&self, id: i64, day: &str, count: i64) -> DbResult<()> {
         let Some(h) = self.routines()?.into_iter().find(|h| h.id == id) else { return Ok(()) };
         let link: serde_json::Value = serde_json::from_str(&h.link).unwrap_or_default();
+        let weight: f64 = self.setting_or("health.weight", 60f64);
         let items: Vec<(String, i64, Option<i64>, String)> = match link["type"].as_str() {
-            Some("exercise") => vec![(
-                link["kind"].as_str().unwrap_or("strength").to_owned(),
-                link["minutes"].as_i64().unwrap_or(60).clamp(1, crate::health::MAX_MINUTES),
-                None,
-                String::new(),
-            )],
+            Some("exercise") => {
+                let minutes = link["minutes"].as_i64().unwrap_or(60).clamp(1, crate::health::MAX_MINUTES);
+                let kcal = link["met"].as_f64().map(|met| (met * weight * minutes as f64 / 60.0).round() as i64);
+                vec![(link["kind"].as_str().unwrap_or("strength").to_owned(), minutes, kcal, String::new())]
+            }
             Some("routine") => {
                 let saved: serde_json::Value = self
                     .setting("health.routines")?
@@ -212,7 +218,6 @@ impl Db {
             if have > 0 {
                 return Ok(());
             }
-            let weight: f64 = self.setting_or("health.weight", 60f64);
             for (kind, minutes, kcal, note) in items {
                 let kcal = kcal.unwrap_or_else(|| crate::health::estimate_burn(&kind, minutes, weight));
                 let note = if note.is_empty() { h.title.clone() } else { note };
@@ -273,8 +278,12 @@ mod tests {
         db.set_setting("health.routines", r#"[{"id":7,"name":"PT","items":[{"kind":"strength","minutes":50,"kcal":null,"note":""},{"kind":"stretching","minutes":10,"kcal":20,"note":"쿨다운"}]}]"#).unwrap();
         let pt = db.save_routine(&Routine { link: r#"{"type":"routine","id":7}"#.into(), ..habit("PT", vec![], 1) }).unwrap();
         let walk = db.save_routine(&Routine { link: r#"{"type":"exercise","kind":"walking","minutes":"x"}"#.into(), ..habit("산책", vec![], 1) }).unwrap();
+        let own = db.save_routine(&Routine { link: r#"{"type":"exercise","kind":"strength","minutes":50,"met":3.5}"#.into(), ..habit("개인운동", vec![], 1) }).unwrap();
+        db.set_habit_count(own, d("2026-10-01"), 1).unwrap();
+        assert_eq!(db.workouts_between(d("2026-10-01"), d("2026-10-01")).unwrap()[0].kcal, 175, "3.5 MET × 60 kg × 50 min");
         let water = db.save_routine(&Routine { link: r#"{"type":"water","extra":1}"#.into(), ..habit("물", vec![], 8) }).unwrap();
-        assert_eq!(db.routines().unwrap()[2].link, r#"{"type":"water"}"#);
+        assert!(db.routines().unwrap()[2].link.contains("3.5"));
+        assert_eq!(db.routines().unwrap()[3].link, r#"{"type":"water"}"#);
         let day = d("2026-10-29");
         db.set_habit_count(pt, day, 1).unwrap();
         db.set_habit_count(pt, day, 1).unwrap();
@@ -301,6 +310,8 @@ mod tests {
             "ALTER TABLE routines DROP COLUMN color; ALTER TABLE routines DROP COLUMN target;
              ALTER TABLE routines DROP COLUMN unit; ALTER TABLE routines DROP COLUMN position; ALTER TABLE routines DROP COLUMN link;
              INSERT INTO routines(id, title, weekdays, active, created_at) VALUES(5, 'Water', '[]', 1, 0);
+             INSERT INTO routines(id, title, weekdays, active, created_at) VALUES(6, 'PT 가기', '[1,3,5]', 1, 0);
+             INSERT INTO routines(id, title, weekdays, active, created_at) VALUES(7, '개인 운동!', '[0]', 1, 0);
              INSERT INTO todos(title, done, due, created_at, routine_id) VALUES('Water', 1, '2026-10-29', 0, 5);
              INSERT INTO todos(title, done, due, created_at, routine_id) VALUES('Water', 0, '2026-10-30', 0, 5);
              INSERT INTO todos(title, done, due, created_at) VALUES('Plain', 0, NULL, 0);",
@@ -309,6 +320,8 @@ mod tests {
         crate::db::migrate(c).unwrap();
         let hs = db.routines().unwrap();
         assert_eq!((hs[0].id, hs[0].target), (5, 1));
+        assert!(hs[1].link.contains("strength") && !hs[1].link.contains("met"));
+        assert!(hs[2].link.contains("\"met\":3.5"));
         assert_eq!(db.habit_logs(d("2026-10-01"), d("2026-10-31")).unwrap(), [HabitLog { habit_id: 5, day: "2026-10-29".into(), count: 1 }]);
         let titles: Vec<_> = db.todos().unwrap().into_iter().map(|t| t.title).collect();
         assert_eq!(titles, ["Plain"]);
