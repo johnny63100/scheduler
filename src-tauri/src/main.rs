@@ -8,6 +8,7 @@ mod commissions;
 mod db;
 mod diary;
 mod expenses;
+mod firsts;
 mod fixed;
 mod health;
 mod images;
@@ -170,6 +171,9 @@ fn main() {
             commands::meals_between,
             commands::save_meal,
             commands::food_book,
+            commands::firsts,
+            commands::save_first,
+            commands::delete_first,
             commands::delete_meal,
             commands::workouts_between,
             commands::save_workout,

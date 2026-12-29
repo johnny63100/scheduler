@@ -37,6 +37,7 @@
   import { timer } from './lib/timer.svelte';
   import Memos from './pages/Memos.svelte';
   import Stickies from './pages/Stickies.svelte';
+  import Firsts from './pages/Firsts.svelte';
   import Diary from './pages/Diary.svelte';
   import Tracking from './pages/Tracking.svelte';
   import Analytics from './pages/Analytics.svelte';
@@ -334,6 +335,7 @@
         {:else if ui.page === 'timer'}<TimerPage />
         {:else if ui.page === 'memos'}<Memos />
         {:else if ui.page === 'stickies'}<Stickies />
+        {:else if ui.page === 'firsts'}<Firsts />
         {:else if ui.page === 'diary'}<Diary />
         {:else if ui.page === 'tracking'}<Tracking />
         {:else if ui.page === 'analytics'}<Analytics />

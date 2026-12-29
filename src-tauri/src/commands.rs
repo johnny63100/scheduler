@@ -294,6 +294,30 @@ pub fn remove_unused_images(state: State<AppState>) -> CmdResult<()> {
     Ok(())
 }
 
+// ---- firsts (처음 100) ----------------------------------------------------------
+
+#[tauri::command]
+pub fn firsts(state: State<AppState>) -> CmdResult<Vec<crate::firsts::First>> {
+    with_db(&state, |db| db.firsts())
+}
+
+#[tauri::command]
+pub fn save_first(state: State<AppState>, mut first: crate::firsts::First) -> CmdResult<i64> {
+    if first.title.trim().is_empty() {
+        return Err("a first needs a title".into());
+    }
+    first.photo = first.photo.filter(|name| crate::images::is_safe_name(name));
+    let id = with_db(&state, |db| db.save_first(&first))?;
+    remove_unused_images(state)?;
+    Ok(id)
+}
+
+#[tauri::command]
+pub fn delete_first(state: State<AppState>, id: i64) -> CmdResult<()> {
+    with_db(&state, |db| db.delete_first(id))?;
+    remove_unused_images(state)
+}
+
 // ---- todos --------------------------------------------------------------------
 
 #[tauri::command]

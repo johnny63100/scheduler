@@ -140,7 +140,8 @@ pub fn start(app: AppHandle, db_path: std::path::PathBuf) -> Cloud {
             Ok(conn) => Db { conn },
             Err(e) => return eprintln!("cloud sync could not open database: {e}"),
         };
-        run(app, db, rx);
+        let images_dir = db_path.parent().map(|d| d.join("images")).unwrap_or_default();
+        run(app, db, rx, images_dir);
     });
     if let Err(e) = spawned {
         eprintln!("failed to start cloud sync: {e}");
@@ -158,14 +159,19 @@ struct Worker {
     token: Option<(String, String, Instant)>,
     dirty: bool,
     last_push: Option<Instant>,
+    /// Where photos are kept (next to the database).
+    images_dir: std::path::PathBuf,
 }
 
-fn run(app: AppHandle, db: Db, rx: Receiver<()>) {
+/// Storage bucket for photos of first-time things.
+const BUCKET: &str = "firsts";
+
+fn run(app: AppHandle, db: Db, rx: Receiver<()>, images_dir: std::path::PathBuf) {
     let client = match client() {
         Ok(c) => c,
         Err(e) => return eprintln!("cloud sync: {e}"),
     };
-    let mut w = Worker { app, db, client, token: None, dirty: true, last_push: None };
+    let mut w = Worker { app, db, client, token: None, dirty: true, last_push: None, images_dir };
     loop {
         match rx.recv_timeout(POLL_EVERY) {
             Ok(()) => {
@@ -211,6 +217,11 @@ impl Worker {
         };
         let access = self.access_token(&cfg)?;
         let applied = self.apply_inbox(&cfg, &access)?;
+        // Photos of first-time things: upload new local ones, fetch ones added on the phone.
+        if self.sync_first_photos(&cfg, &access).unwrap_or_else(|e| { eprintln!("photo sync: {e}"); false }) {
+            let _ = self.app.emit(DATA_EVENT, json!({ "from": FROM_CLOUD }));
+            self.dirty = true;
+        }
         if applied {
             let _ = self.app.emit(DATA_EVENT, json!({ "from": FROM_CLOUD }));
             self.dirty = true;
@@ -276,6 +287,56 @@ impl Worker {
                     .json(&json!({ "applied_at": chrono::Utc::now().to_rfc3339(), "error": error }))
                     .send(),
             )?;
+        }
+        Ok(changed)
+    }
+
+    fn storage(&self, cfg: &Config, access: &str, method: reqwest::Method, path: &str) -> reqwest::blocking::RequestBuilder {
+        self.client
+            .request(method, format!("{}/storage/v1/object/{path}", cfg.url))
+            .header("apikey", &cfg.anon)
+            .bearer_auth(access)
+    }
+
+    /// Returns whether anything changed locally.
+    fn sync_first_photos(&self, cfg: &Config, access: &str) -> Result<bool, String> {
+        let firsts = self.db.firsts().map_err(|e| e.to_string())?;
+        let mut changed = false;
+        for f in firsts {
+            match (&f.photo, &f.photo_key) {
+                (Some(name), None) => {
+                    let Ok(bytes) = std::fs::read(self.images_dir.join(name)) else { continue };
+                    let key = format!("{}/{}", cfg.user, name);
+                    check(
+                        self.storage(cfg, access, reqwest::Method::POST, &format!("{BUCKET}/{key}"))
+                            .header("Content-Type", crate::images::content_type(name))
+                            .header("x-upsert", "true")
+                            .body(bytes)
+                            .send(),
+                    )?;
+                    self.db.set_first_photo(f.id, Some(name), Some(&key)).map_err(|e| e.to_string())?;
+                }
+                (None, Some(key)) => {
+                    let bytes = check(self.storage(cfg, access, reqwest::Method::GET, &format!("authenticated/{BUCKET}/{key}")).send())?
+                        .bytes()
+                        .map_err(|e| e.to_string())?;
+                    let ext = if key.ends_with(".png") { "png" } else { "jpg" };
+                    let name = crate::images::store(&self.images_dir, &bytes, ext).map_err(|e| e.to_string())?;
+                    self.db.set_first_photo(f.id, Some(&name), Some(key)).map_err(|e| e.to_string())?;
+                    changed = true;
+                }
+                _ => {}
+            }
+        }
+        // Photos removed or replaced: delete the stored copies.
+        let trash: Vec<String> = self.db.setting(crate::firsts::KEY_TRASH).ok().flatten().and_then(|v| serde_json::from_str(&v).ok()).unwrap_or_default();
+        if !trash.is_empty() {
+            check(
+                self.storage(cfg, access, reqwest::Method::DELETE, BUCKET)
+                    .json(&json!({ "prefixes": trash }))
+                    .send(),
+            )?;
+            let _ = self.db.set_setting(crate::firsts::KEY_TRASH, "[]");
         }
         Ok(changed)
     }
@@ -414,6 +475,11 @@ fn snapshot(db: &Db) -> db::DbResult<Value> {
         "health": health,
         "money": money,
         "stickies": db.stickies()?,
+        // First-time things; photos are shown from the storage bucket.
+        "firsts": db.firsts()?.into_iter().map(|f| json!({
+            "id": f.id, "title": f.title, "note": f.note, "category": f.category,
+            "done": f.done, "done_on": f.done_on, "photo_key": f.photo_key,
+        })).collect::<Vec<_>>(),
         "generated_at": chrono::Utc::now().to_rfc3339(),
         "today": today,
         "from": from,
@@ -522,6 +588,24 @@ struct ById {
 struct TodoDone {
     id: i64,
     done: bool,
+}
+
+#[derive(Deserialize)]
+struct NewFirst {
+    #[serde(default)]
+    id: i64,
+    title: String,
+    #[serde(default)]
+    note: String,
+    #[serde(default)]
+    category: String,
+    #[serde(default)]
+    done: bool,
+    #[serde(default)]
+    done_on: Option<NaiveDate>,
+    /// Absent: keep the photo; "": remove it; else the new object path.
+    #[serde(default)]
+    photo_key: Option<String>,
 }
 
 fn parse<T: for<'de> Deserialize<'de>>(v: &Value) -> Result<T, String> {
@@ -708,6 +792,29 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
             x.note = x.note.trim().into();
             db.save_expense(&x).map(|_| ()).map_err(|e| e.to_string())
         }
+        "save_first" => {
+            let n: NewFirst = parse(&item.payload)?;
+            let title = n.title.trim();
+            if title.is_empty() {
+                return Err("제목 없음".into());
+            }
+            let old = if n.id > 0 { Some(db.first(n.id).map_err(|e| e.to_string())?.ok_or("없는 항목")?) } else { None };
+            let key = match n.photo_key {
+                Some(k) if !k.is_empty() => Some(k),
+                Some(_) => None, // "" removes the photo
+                None => old.as_ref().and_then(|o| o.photo_key.clone()),
+            };
+            let photo = if key == old.as_ref().and_then(|o| o.photo_key.clone()) { old.as_ref().and_then(|o| o.photo.clone()) } else { None };
+            let first = crate::firsts::First {
+                id: n.id, title: title.into(), note: n.note, category: n.category, done: n.done, done_on: n.done_on,
+                photo, photo_key: key,
+            };
+            db.save_first(&first).map(|_| ()).map_err(|e| e.to_string())
+        }
+        "delete_first" => {
+            let r: ById = parse(&item.payload)?;
+            db.delete_first(r.id).map_err(|e| e.to_string())
+        }
         "add_sticky" => {
             #[derive(Deserialize)]
             struct NewSticky {
@@ -818,6 +925,23 @@ mod tests {
 
     fn item(kind: &str, payload: Value) -> InboxItem {
         InboxItem { id: 1, kind: kind.into(), payload }
+    }
+
+    #[test]
+    fn phone_firsts() {
+        let db = temp_db();
+        apply(&db, &item("save_first", json!({ "title": "미역국 끓이기", "category": "음식" }))).unwrap();
+        let f = db.firsts().unwrap().remove(0);
+        assert!(!f.done);
+        apply(&db, &item("save_first", json!({ "id": f.id, "title": "미역국 끓이기", "done": true, "done_on": "2027-01-03", "photo_key": "u/x.jpg" }))).unwrap();
+        let f = db.first(f.id).unwrap().unwrap();
+        assert_eq!((f.done, f.done_on.map(|d| d.to_string()), f.photo_key.as_deref()), (true, Some("2027-01-03".into()), Some("u/x.jpg")));
+        // Editing the text keeps the photo.
+        apply(&db, &item("save_first", json!({ "id": f.id, "title": "미역국", "done": true, "done_on": "2027-01-03" }))).unwrap();
+        assert_eq!(db.first(f.id).unwrap().unwrap().photo_key.as_deref(), Some("u/x.jpg"));
+        assert_eq!(snapshot(&db).unwrap()["firsts"][0]["title"], "미역국");
+        apply(&db, &item("delete_first", json!({ "id": f.id }))).unwrap();
+        assert!(db.firsts().unwrap().is_empty());
     }
 
     #[test]

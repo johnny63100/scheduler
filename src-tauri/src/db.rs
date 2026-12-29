@@ -152,6 +152,18 @@ CREATE TABLE IF NOT EXISTS stickies (
     created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS firsts (
+    id         INTEGER PRIMARY KEY,
+    title      TEXT    NOT NULL,
+    note       TEXT    NOT NULL DEFAULT '',
+    category   TEXT    NOT NULL DEFAULT '',
+    done       INTEGER NOT NULL DEFAULT 0,
+    done_on    TEXT,
+    photo      TEXT,
+    photo_key  TEXT,
+    created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS tags (
     id       INTEGER PRIMARY KEY,
     name     TEXT    NOT NULL,
@@ -1068,6 +1080,8 @@ impl Db {
         let mut names: std::collections::HashSet<String> = st.query_map([], |r| r.get(0))?.collect::<DbResult<_>>()?;
         // Diary photos and the stickers placed on diary pages.
         names.extend(self.diary_images()?);
+        // Photos of first-time things.
+        names.extend(self.first_photos()?);
         // The Overview header, image cards and stickers live in JSON settings; keep every image they mention.
         for key in IMAGE_SETTINGS {
             if let Some(json) = self.setting(key)? {

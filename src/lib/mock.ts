@@ -1,5 +1,12 @@
 // Dev-only: lets the UI run in a normal browser (outside Tauri) with sample data.
 // Loaded from main.ts only when `import.meta.env.DEV` and Tauri is absent.
+let firstsMock: import('./firsts').First[] = [
+  { id: 1, title: '미역국 직접 끓여보기', note: '생각보다 쉬움', category: '음식', done: true, done_on: '2026-12-02', photo: null, photo_key: null },
+  { id: 2, title: '혼자 영화관 가기', note: '', category: '장소', done: true, done_on: '2026-12-11', photo: null, photo_key: null },
+  { id: 3, title: '일출 보러 가기', note: '', category: '장소', done: true, done_on: '2026-12-25', photo: null, photo_key: null },
+  { id: 4, title: '오마카세 먹어보기', note: '', category: '음식', done: false, done_on: null, photo: null, photo_key: null },
+  { id: 5, title: '클라이밍 체험하기', note: '', category: '배움', done: false, done_on: null, photo: null, photo_key: null },
+];
 // Supports `?page=todos&theme=dark` to open a specific page.
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import type { Routine, Activity, Bookmark, BookmarkFolder, CalEvent, DDay, Commission, CommissionClient, DiaryEntry, Expense, Installment, Meal, Memo, MemoGroup, Workout, PomodoroSession, Tag, Todo, TodoGroup, TrpgEntry, Book } from './api';
@@ -341,6 +348,15 @@ export function installMock() {
       case 'set_todo_kind': { const x = todos.find((y) => y.id === a.id)!; x.kind = a.kind; return null; }
       case 'reorder_todo_groups': { const order = a.ids as number[]; groups.sort((x, y) => (order.indexOf(x.id) + 1 || 1e9) - (order.indexOf(y.id) + 1 || 1e9)); return null; }
       case 'delete_todo': { const drop = (id: number) => { todos.filter((c) => c.parent_id === id).forEach((c) => drop(c.id)); todos.splice(todos.findIndex((x) => x.id === id), 1); }; drop(a.id); return null; }
+      case 'firsts': return firstsMock.map((x) => ({ ...x }));
+      case 'save_first': {
+        const f = a.first;
+        if (f.done && !f.done_on) f.done_on = new Date().toISOString().slice(0, 10);
+        if (!f.done) f.done_on = null;
+        if (f.id) { const i = firstsMock.findIndex((x) => x.id === f.id); firstsMock[i] = { ...f }; return f.id; }
+        const id = Math.max(0, ...firstsMock.map((x) => x.id)) + 1; firstsMock.push({ ...f, id }); return id;
+      }
+      case 'delete_first': { firstsMock = firstsMock.filter((x) => x.id !== a.id); return null; }
       case 'stickies': return [...stickies];
       case 'add_sticky': { const id = Math.max(0, ...stickies.map((s) => s.id)) + 1; stickies.unshift({ id, text: a.text, color: a.color, created_at: 0 }); return id; }
       case 'update_sticky': { const s = stickies.find((x) => x.id === a.id); if (s) { s.text = a.text; s.color = a.color; } return null; }

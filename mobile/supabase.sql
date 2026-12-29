@@ -54,3 +54,12 @@ end $$;
 alter table public.nora_inbox drop constraint if exists nora_inbox_kind_check;
 alter table public.nora_inbox add constraint nora_inbox_kind_check
   check (kind in ('add_event', 'update_event', 'delete_event', 'add_todo', 'set_todo_done', 'save_meal', 'delete_meal', 'save_workout', 'delete_workout', 'save_expense', 'delete_expense', 'add_sticky', 'delete_sticky', 'pay_fixed', 'unpay_fixed', 'add_installment', 'set_event_done'));
+
+-- 처음 100 photos: private bucket, each user's files under their own uid folder.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('firsts', 'firsts', false, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+create policy "firsts read own" on storage.objects for select to authenticated using (bucket_id = 'firsts' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "firsts add own" on storage.objects for insert to authenticated with check (bucket_id = 'firsts' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "firsts change own" on storage.objects for update to authenticated using (bucket_id = 'firsts' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "firsts remove own" on storage.objects for delete to authenticated using (bucket_id = 'firsts' and (storage.foldername(name))[1] = auth.uid()::text);
