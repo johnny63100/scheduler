@@ -23,6 +23,9 @@ pub struct Meal {
     pub protein: Option<f64>,
     #[serde(default)]
     pub fat: Option<f64>,
+    /// Health Connect record id, on meals brought in from Samsung Health.
+    #[serde(default)]
+    pub hc_id: Option<String>,
 }
 
 impl Meal {
@@ -61,6 +64,9 @@ pub struct Workout {
     /// Set on workouts a ticked habit logged (they go when the tick does).
     #[serde(default)]
     pub habit_id: Option<i64>,
+    /// Health Connect record id, on workouts brought in from Samsung Health.
+    #[serde(default)]
+    pub hc_id: Option<String>,
 }
 
 /// METs of the preset exercises (same table as src/lib/health.svelte.ts).
@@ -78,11 +84,13 @@ pub fn estimate_burn(kind: &str, minutes: i64, weight: f64) -> i64 {
 /// Upper limits that catch typos (an extra zero) without getting in anyone's way.
 pub const MAX_KCAL: i64 = 20_000;
 pub const MAX_MINUTES: i64 = 24 * 60;
+/// More steps than this in a day is a typo or a broken sensor.
+pub const MAX_STEPS: i64 = 200_000;
 /// Grams of carbs, protein or fat in one food.
 pub const MAX_GRAMS: f64 = 2_000.0;
 
-const MEAL_COLS: &str = "id, date, slot, name, kcal, eaten, carbs, protein, fat";
-const WORKOUT_COLS: &str = "id, date, kind, minutes, kcal, note, habit_id";
+const MEAL_COLS: &str = "id, date, slot, name, kcal, eaten, carbs, protein, fat, hc_id";
+const WORKOUT_COLS: &str = "id, date, kind, minutes, kcal, note, habit_id, hc_id";
 
 fn meal_from_row(r: &Row) -> DbResult<Meal> {
     Ok(Meal {
@@ -95,6 +103,7 @@ fn meal_from_row(r: &Row) -> DbResult<Meal> {
         carbs: r.get(6)?,
         protein: r.get(7)?,
         fat: r.get(8)?,
+        hc_id: r.get(9)?,
     })
 }
 
@@ -107,6 +116,7 @@ fn workout_from_row(r: &Row) -> DbResult<Workout> {
         kcal: r.get(4)?,
         note: r.get(5)?,
         habit_id: r.get(6)?,
+        hc_id: r.get(7)?,
     })
 }
 
@@ -133,8 +143,8 @@ impl Db {
         let date = m.date.format(D_FMT).to_string();
         if m.id == 0 {
             self.conn.execute(
-                "INSERT INTO meals(date, slot, name, kcal, eaten, created_at, carbs, protein, fat) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-                params![date, m.slot, m.name, m.kcal, m.eaten, now_ts(), m.carbs, m.protein, m.fat],
+                "INSERT INTO meals(date, slot, name, kcal, eaten, created_at, carbs, protein, fat, hc_id) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                params![date, m.slot, m.name, m.kcal, m.eaten, now_ts(), m.carbs, m.protein, m.fat, self.free_hc("meals", &m.hc_id)?],
             )?;
             Ok(self.conn.last_insert_rowid())
         } else {
@@ -166,8 +176,8 @@ impl Db {
         let date = w.date.format(D_FMT).to_string();
         if w.id == 0 {
             self.conn.execute(
-                "INSERT INTO workouts(date, kind, minutes, kcal, note, created_at) VALUES(?1, ?2, ?3, ?4, ?5, ?6)",
-                params![date, w.kind, w.minutes, w.kcal, w.note, now_ts()],
+                "INSERT INTO workouts(date, kind, minutes, kcal, note, created_at, hc_id) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![date, w.kind, w.minutes, w.kcal, w.note, now_ts(), self.free_hc("workouts", &w.hc_id)?],
             )?;
             Ok(self.conn.last_insert_rowid())
         } else {
@@ -198,6 +208,41 @@ impl Db {
         }
         Ok(stored)
     }
+
+    /// The Health Connect id for a new row, unless another row has it (a copy of an imported meal).
+    fn free_hc(&self, table: &str, hc: &Option<String>) -> DbResult<Option<String>> {
+        match hc.as_deref().filter(|h| !h.is_empty()) {
+            Some(h) if self.id_by_hc(table, h)?.is_none() => Ok(Some(h.to_owned())),
+            _ => Ok(None),
+        }
+    }
+
+    /// The meal or workout brought in earlier under this Health Connect id.
+    pub fn id_by_hc(&self, table: &str, hc_id: &str) -> DbResult<Option<i64>> {
+        let table = if table == "meals" { "meals" } else { "workouts" };
+        self.conn.query_row(&format!("SELECT id FROM {table} WHERE hc_id=?1"), [hc_id], |r| r.get(0)).optional()
+    }
+
+    /// A day's step count (from Samsung Health); 0 clears it.
+    pub fn set_steps(&self, day: NaiveDate, steps: i64) -> DbResult<()> {
+        let day = day.format(D_FMT).to_string();
+        if steps <= 0 {
+            self.conn.execute("DELETE FROM daily_steps WHERE date=?1", [day])?;
+        } else {
+            self.conn.execute(
+                "INSERT INTO daily_steps(date, steps, updated_at) VALUES(?1, ?2, ?3)
+                 ON CONFLICT(date) DO UPDATE SET steps=excluded.steps, updated_at=excluded.updated_at",
+                params![day, steps.min(MAX_STEPS), now_ts()],
+            )?;
+        }
+        Ok(())
+    }
+
+    /// (date, steps) within `from..=to`, oldest first.
+    pub fn steps_between(&self, from: NaiveDate, to: NaiveDate) -> DbResult<Vec<(String, i64)>> {
+        let mut st = self.conn.prepare("SELECT date, steps FROM daily_steps WHERE date BETWEEN ?1 AND ?2 ORDER BY date")?;
+        st.query_map([from.format(D_FMT).to_string(), to.format(D_FMT).to_string()], |r| Ok((r.get(0)?, r.get(1)?)))?.collect()
+    }
 }
 
 #[cfg(test)]
@@ -218,6 +263,7 @@ mod tests {
             carbs: None,
             protein: None,
             fat: None,
+            hc_id: None,
         };
         db.save_meal(&meal("2026-10-08", "yesterday", true)).unwrap();
         let salad = db.save_meal(&meal("2026-10-09", "salad", false)).unwrap();
@@ -256,7 +302,7 @@ mod tests {
     #[test]
     fn food_book_keeps_each_food_once_with_its_latest_calories() {
         let (db, path) = temp_db();
-        let meal = |name: &str, kcal| Meal { id: 0, date: d("2026-10-09"), slot: "lunch".into(), name: name.into(), kcal, eaten: true, carbs: None, protein: None, fat: None };
+        let meal = |name: &str, kcal| Meal { id: 0, date: d("2026-10-09"), slot: "lunch".into(), name: name.into(), kcal, eaten: true, carbs: None, protein: None, fat: None, hc_id: None };
         db.save_meal(&meal("김밥", 400)).unwrap();
         db.save_meal(&meal("라면", 500)).unwrap();
         db.save_meal(&meal("김밥 ", 450)).unwrap();
@@ -268,7 +314,7 @@ mod tests {
     fn workouts_are_queried_by_date_range() {
         let (db, path) = temp_db();
         let add = |day, kind: &str| {
-            db.save_workout(&Workout { id: 0, date: d(day), kind: kind.into(), minutes: 30, kcal: 200, note: String::new(), habit_id: None })
+            db.save_workout(&Workout { id: 0, date: d(day), kind: kind.into(), minutes: 30, kcal: 200, note: String::new(), habit_id: None, hc_id: None })
                 .unwrap()
         };
         add("2026-10-01", "walking");

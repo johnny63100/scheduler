@@ -370,6 +370,11 @@ pub fn reorder_routines(state: State<AppState>, ids: Vec<i64>) -> CmdResult<()> 
 }
 
 #[tauri::command]
+pub fn steps_between(state: State<AppState>, from: NaiveDate, to: NaiveDate) -> CmdResult<Vec<(String, i64)>> {
+    with_db(&state, |db| db.steps_between(from, to))
+}
+
+#[tauri::command]
 pub fn habit_logs(state: State<AppState>, from: NaiveDate, to: NaiveDate) -> CmdResult<Vec<crate::routines::HabitLog>> {
     with_db(&state, |db| db.habit_logs(from, to))
 }

@@ -227,7 +227,8 @@ CREATE TABLE IF NOT EXISTS meals (
     created_at INTEGER NOT NULL,
     carbs      REAL,
     protein    REAL,
-    fat        REAL
+    fat        REAL,
+    hc_id      TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_meals_date ON meals(date);
 
@@ -239,7 +240,14 @@ CREATE TABLE IF NOT EXISTS workouts (
     kcal       INTEGER NOT NULL DEFAULT 0,
     note       TEXT    NOT NULL DEFAULT '',
     created_at INTEGER NOT NULL,
-    habit_id   INTEGER
+    habit_id   INTEGER,
+    hc_id      TEXT
+);
+
+CREATE TABLE IF NOT EXISTS daily_steps (
+    date       TEXT    PRIMARY KEY,
+    steps      INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_workouts_date ON workouts(date);
 
@@ -746,6 +754,14 @@ pub(crate) fn migrate(conn: &Connection) -> DbResult<()> {
     let has_workout_habit = conn.prepare("SELECT 1 FROM pragma_table_info('workouts') WHERE name = 'habit_id'")?.exists([])?;
     if !has_workout_habit {
         conn.execute_batch("ALTER TABLE workouts ADD COLUMN habit_id INTEGER")?;
+    }
+    // Meals and workouts brought in from Samsung Health (Health Connect) keep the record id.
+    for table in ["meals", "workouts"] {
+        let has = conn.prepare(&format!("SELECT 1 FROM pragma_table_info('{table}') WHERE name = 'hc_id'"))?.exists([])?;
+        if !has {
+            conn.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN hc_id TEXT"))?;
+        }
+        conn.execute_batch(&format!("CREATE UNIQUE INDEX IF NOT EXISTS idx_{table}_hc ON {table}(hc_id) WHERE hc_id IS NOT NULL"))?;
     }
     // Goals and pins.
     let has_todo_kind = conn.prepare("SELECT 1 FROM pragma_table_info('todos') WHERE name = 'kind'")?.exists([])?;

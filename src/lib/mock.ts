@@ -335,6 +335,7 @@ export function installMock() {
         routines.push({ ...r, id: nextId, created_at: now, position: routines.length }); return nextId++;
       }
       case 'reorder_routines': (a.ids as number[]).forEach((id, i) => { const r = routines.find((x) => x.id === id); if (r) r.position = i; }); routines.sort((x, y) => x.position - y.position); return null;
+      case 'steps_between': return a.from <= today() && today() <= a.to ? [[today(), 6842]] : [];
       case 'habit_logs': return habitLogs.filter((l) => l.day >= a.from && l.day <= a.to);
       case 'set_habit_count': {
         const i = habitLogs.findIndex((l) => l.habit_id === a.id && l.day === a.day);

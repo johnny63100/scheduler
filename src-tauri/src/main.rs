@@ -209,6 +209,7 @@ fn main() {
             commands::delete_routine,
             commands::reorder_routines,
             commands::habit_logs,
+            commands::steps_between,
             commands::set_habit_count,
             commands::add_todo,
             commands::update_todo,

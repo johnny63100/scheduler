@@ -436,6 +436,8 @@ fn snapshot(db: &Db) -> db::DbResult<Value> {
         "weight": db.setting_or("health.weight", 60f64),
         "meals": db.meals_between(hfrom, hto)?,
         "workouts": db.workouts_between(hfrom, hto)?,
+        // Steps per day from Samsung Health: [["YYYY-MM-DD", n], ...].
+        "steps": db.steps_between(hfrom, today)?,
         // Every food logged so far with its latest calories, for filling them in.
         "foods": db.food_book()?.into_iter().take(800).map(|(n, k)| json!([n, k])).collect::<Vec<_>>(),
         // Favourite foods and workout routines, as the PC keeps them (JSON lists).
@@ -501,6 +503,12 @@ fn snapshot(db: &Db) -> db::DbResult<Value> {
 }
 
 // ---- inbox ------------------------------------------------------------------
+
+#[derive(Deserialize)]
+struct Steps {
+    date: NaiveDate,
+    steps: i64,
+}
 
 #[derive(Deserialize)]
 struct Reorder {
@@ -813,7 +821,11 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
             db.set_todo_done(n.id, n.done).map_err(|e| e.to_string())
         }
         "save_meal" => {
-            let m: Meal = parse::<Meal>(&item.payload)?.checked()?;
+            let mut m: Meal = parse::<Meal>(&item.payload)?.checked()?;
+            // From Samsung Health: the same record again updates the meal it made.
+            if let Some(hc) = m.hc_id.clone().filter(|h| !h.is_empty()) {
+                m.id = db.id_by_hc("meals", &hc).map_err(|e| e.to_string())?.unwrap_or(0);
+            }
             db.save_meal(&m).map(|_| ()).map_err(|e| e.to_string())
         }
         "delete_meal" => {
@@ -821,11 +833,28 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
             db.delete_meal(r.id).map(|_| ()).map_err(|e| e.to_string())
         }
         "save_workout" => {
-            let w: Workout = parse(&item.payload)?;
+            let mut payload = item.payload.clone();
+            // Calories left out (Samsung Health had none): the usual estimate.
+            if payload.get("kcal").map_or(true, |k| k.is_null()) {
+                let kind = payload["kind"].as_str().unwrap_or("").to_owned();
+                let minutes = payload["minutes"].as_i64().unwrap_or(0);
+                payload["kcal"] = health::estimate_burn(&kind, minutes, db.setting_or("health.weight", 60f64)).into();
+            }
+            let mut w: Workout = parse(&payload)?;
+            if let Some(hc) = w.hc_id.clone().filter(|h| !h.is_empty()) {
+                w.id = db.id_by_hc("workouts", &hc).map_err(|e| e.to_string())?.unwrap_or(0);
+            }
             if w.kind.trim().is_empty() || !(1..=health::MAX_MINUTES).contains(&w.minutes) || !(0..=health::MAX_KCAL).contains(&w.kcal) {
                 return Err("운동 정보 오류".into());
             }
             db.save_workout(&Workout { note: w.note.trim().into(), ..w }).map(|_| ()).map_err(|e| e.to_string())
+        }
+        "set_steps" => {
+            let s: Steps = parse(&item.payload)?;
+            if !(0..=health::MAX_STEPS).contains(&s.steps) {
+                return Err("걸음 수 오류".into());
+            }
+            db.set_steps(s.date, s.steps).map_err(|e| e.to_string())
         }
         "delete_workout" => {
             let r: ById = parse(&item.payload)?;
@@ -992,6 +1021,29 @@ mod tests {
         assert_eq!(snapshot(&db).unwrap()["firsts"][0]["title"], "미역국");
         apply(&db, &item("delete_first", json!({ "id": f.id }))).unwrap();
         assert!(db.firsts().unwrap().is_empty());
+    }
+
+    #[test]
+    fn samsung_health_records_come_in_once() {
+        let db = temp_db();
+        let meal = json!({ "id": 0, "date": "2027-01-03", "slot": "lunch", "name": "비빔밥", "kcal": 600, "eaten": true, "hc_id": "m-1" });
+        apply(&db, &item("save_meal", meal.clone())).unwrap();
+        let mut again = meal.clone();
+        again["kcal"] = 650.into();
+        apply(&db, &item("save_meal", again)).unwrap();
+        let day = NaiveDate::from_ymd_opt(2027, 1, 3).unwrap();
+        let meals = db.meals_between(day, day).unwrap();
+        assert_eq!((meals.len(), meals[0].kcal), (1, 650));
+        let w = json!({ "id": 0, "date": "2027-01-03", "kind": "running", "minutes": 30, "note": "삼성헬스", "hc_id": "w-1" });
+        apply(&db, &item("save_workout", w.clone())).unwrap();
+        apply(&db, &item("save_workout", w)).unwrap();
+        let ws = db.workouts_between(day, day).unwrap();
+        assert_eq!(ws.len(), 1);
+        assert!(ws[0].kcal > 0, "estimated");
+        apply(&db, &item("set_steps", json!({ "date": "2027-01-03", "steps": 4000 }))).unwrap();
+        apply(&db, &item("set_steps", json!({ "date": "2027-01-03", "steps": 8123 }))).unwrap();
+        assert_eq!(db.steps_between(day, day).unwrap(), [("2027-01-03".to_string(), 8123)]);
+        assert!(apply(&db, &item("set_steps", json!({ "date": "2027-01-03", "steps": -1 }))).is_err());
     }
 
     #[test]

@@ -370,6 +370,7 @@
   .hsub small { font-weight: 500; color: var(--muted); margin-left: 2px; }
   .hsub .spacer { flex: 1; }
   .hwater { display: flex; align-items: center; gap: 8px; padding: 10px 2px 10px 10px; margin: 10px 0; box-shadow: inset 3px 0 0 #9fcfe0; border-bottom: 1px dashed var(--border); }
+  .hwater.steps { box-shadow: inset 3px 0 0 #b9c7a4; margin-bottom: 0; }
   .hwater .t { font-weight: 600; font-size: 14.5px; flex: none; }
   .hwater .cups { flex: 1; display: flex; gap: 3px; flex-wrap: wrap; }
   .hwater .cups i { width: 9px; height: 13px; border: 1.5px solid #7fb5c8; border-top: 0; border-radius: 0 0 2px 2px; }
@@ -1311,6 +1312,8 @@ function renderHealth() {
     ${macroSum(meals.filter((m) => m.eaten))}
     ${planned ? `<div class="label" style="margin-top:10px">예정까지 다 먹으면 ${planned > left ? `<b style="color:var(--danger)">${fmt(planned - left)} kcal 넘쳐요</b>` : `${fmt(left - planned)} kcal 남아요`}</div>` : ''}
     <div class="label" style="margin-top:6px">목표 ${fmt(h.goal)} kcal · 체중 ${h.weight} kg (PC 설정)</div></div>`;
+  const st = (h.steps ?? []).find((x) => x[0] === healthDay);
+  if (st) html += `<div class="hwater steps"><span class="t">👣 걸음 수</span><span class="cups"></span><span class="n"><b>${fmt(st[1])}</b></span></div>`;
   const hm = habitCounts();
   for (const wh of habitList().filter((x) => x.active !== false && (x.link ?? '').includes('"water"'))) {
     const n = hCount(hm, wh.id, healthDay), tg = hTarget(wh);

@@ -474,6 +474,8 @@ export const api = {
   saveRoutine: (routine: Routine) => invoke<number>('save_routine', { routine }),
   deleteRoutine: (id: number) => invoke<void>('delete_routine', { id }),
   reorderRoutines: (ids: number[]) => invoke<void>('reorder_routines', { ids }),
+  /** Steps per day from Samsung Health: [date, steps]. */
+  stepsBetween: (from: DateStr, to: DateStr) => invoke<[DateStr, number][]>('steps_between', { from, to }),
   habitLogs: (from: DateStr, to: DateStr) => invoke<HabitLog[]>('habit_logs', { from, to }),
   setHabitCount: (id: number, day: DateStr, count: number) => invoke<void>('set_habit_count', { id, day, count }),
   addTodo: (groupId: number | null, parentId: number | null, title: string, due: DateStr | null = null, dueTime: string | null = null) =>

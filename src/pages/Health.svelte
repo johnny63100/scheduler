@@ -8,7 +8,7 @@
   import Select from '../components/Select.svelte';
   import ConfirmButton from '../components/ConfirmButton.svelte';
   import { api, type HabitLog, type Meal, type MealSlot, type Routine, type Workout } from '../lib/api';
-  import { GlassWater, Minus } from '@lucide/svelte';
+  import { Footprints, GlassWater, Minus } from '@lucide/svelte';
   import { addDays, fmt, range, today, weekStart } from '../lib/dates';
   import {
     EXERCISES, MACROS, MAX_GRAMS, MAX_KCAL, MAX_MINUTES, SLOTS, dayTotals, estimateBurn, exerciseOf, fmtG, fmtKcal, fmtNum, healthSettings,
@@ -152,6 +152,12 @@
     const d = day;
     load(api.routines(), []).then((h) => (waterHabits = h.filter((x) => x.active && x.link.includes('"water"'))));
     load(api.habitLogs(d, d), []).then((l) => (waterLogs = l));
+  });
+  let steps = $state<number | null>(null);
+  $effect(() => {
+    data.version;
+    const d = day;
+    load(api.stepsBetween(d, d), []).then((s) => (steps = s[0]?.[1] ?? null));
   });
   const waterCount = (h: Routine) => waterLogs.find((l) => l.habit_id === h.id && l.day === day)?.count ?? 0;
   async function setWater(h: Routine, n: number) {
@@ -419,6 +425,9 @@
     </div>
   </div>
 
+  {#if steps !== null}
+    <div class="water steps"><Footprints size={17} /><span class="wt">{t('hl.steps')}</span><span class="cups"></span><span class="wn tabular"><b>{fmtNum(steps)}</b></span><span class="faint small">{t('hl.stepsFrom')}</span></div>
+  {/if}
   {#each waterHabits as h (h.id)}
     {@const n = waterCount(h)}
     <div class="water">
@@ -1343,4 +1352,6 @@
   .water .cups i.on { background: #bfe3ee; }
   .water .wn { font-size: 13px; color: var(--muted); }
   .water .wn b { color: var(--text); font-size: 15px; }
+  .water.steps { box-shadow: inset 3px 0 0 #b9c7a4; margin-bottom: 0; }
+  .water.steps + .water { margin-top: 0; }
 </style>

@@ -26,6 +26,8 @@ export const ja: Record<Key, string> = {
   'hb.linkMinutes': "時間(分)",
   'hb.linkWaterHint': "食事ページにも同じ回数を表示",
   'hb.linkWorkoutHint': "目標達成で運動を記録・チェック解除で削除",
+  'hl.steps': "歩数",
+  'hl.stepsFrom': "Samsung Health",
   'hb.subtitle': "毎日つみかさねる小さなこと",
   'hb.week': "週間",
   'hb.today': "今日",
