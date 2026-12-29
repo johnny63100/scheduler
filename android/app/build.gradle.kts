@@ -1,5 +1,5 @@
 // Holmes for Android: the phone page in a WebView, plus home-screen widgets
-// (month calendar, to-dos). No libraries beyond the Android framework.
+// (month calendar, to-dos, habits, 처음 100), and Samsung Health data through Health Connect.
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -45,4 +45,12 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+}
+
+dependencies {
+    // Samsung Health → Health Connect → Holmes.
+    implementation("androidx.health.connect:connect-client:1.1.0")
+    implementation("androidx.activity:activity-ktx:1.9.3")
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }

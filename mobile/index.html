@@ -514,6 +514,7 @@
   <div class="menu" id="menu" hidden>
     <div class="who" id="m-who"></div>
     <button id="m-past">지난 일정 보기</button>
+    <button id="m-health" hidden>삼성헬스 연동</button>
     <button id="m-logout">로그아웃</button>
     <button id="m-reset">연결 정보 지우기</button>
   </div>
@@ -781,6 +782,10 @@ async function boot() {
   if (app && !justSignedIn && !app.hasSession()) toast('홈 화면 위젯을 쓰려면 메뉴에서 로그아웃 후 다시 로그인해 주세요');
   await load();
   subscribe();
+}
+if (app?.openHealthSync) {
+  $('#m-health').hidden = false;
+  $('#m-health').onclick = () => { $('#menu').hidden = true; app.openHealthSync(); };
 }
 window.holmesGoTab = (t) => { if (!user) return; const [tb, v] = t.split('/'); if (TODO_VIEWS.includes(v)) todoView = v; goTab(tb); };
 

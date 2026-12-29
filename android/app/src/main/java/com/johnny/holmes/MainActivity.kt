@@ -94,6 +94,8 @@ class MainActivity : Activity() {
         setContentView(frame)
         styleBars()
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(PAGE + tabHash(intent))
+        // Samsung Health: a sync now (if set up) and every few hours.
+        HealthWorker.schedule(applicationContext)
     }
 
     private fun tabHash(intent: Intent?): String = intent?.getStringExtra(EXTRA_TAB)?.let { "#$it" } ?: ""
@@ -163,6 +165,11 @@ class MainActivity : Activity() {
         fun signOut() {
             Store.clearSession(applicationContext)
             Sync.redrawAll(applicationContext)
+        }
+
+        @JavascriptInterface
+        fun openHealthSync() {
+            startActivity(Intent(this@MainActivity, HealthSyncActivity::class.java))
         }
 
         @JavascriptInterface

@@ -98,6 +98,20 @@ object Sync {
         return r.code in 200..299
     }
 
+    /** Puts several requests in the inbox in one go (Samsung Health sync). */
+    fun sendInbox(ctx: Context, items: List<Pair<String, JSONObject>>): Boolean {
+        val token = token(ctx) ?: return false
+        val url = Store.url(ctx) ?: return false
+        for (chunk in items.chunked(200)) {
+            val body = JSONArray()
+            for ((kind, payload) in chunk) body.put(JSONObject().put("kind", kind).put("payload", payload))
+            val headers = authHeaders(ctx, token) + ("Prefer" to "return=minimal")
+            val r = runCatching { http("POST", "$url/rest/v1/nora_inbox", headers, body.toString()) }.getOrNull() ?: return false
+            if (r.code !in 200..299) return false
+        }
+        return true
+    }
+
     /** Sets today's count of a habit on the PC, like the phone page. */
     fun sendHabitCount(ctx: Context, id: Long, day: String, count: Int): Boolean {
         val token = token(ctx) ?: return false
