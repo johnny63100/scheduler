@@ -7,7 +7,8 @@
   import DateField from '../components/DateField.svelte';
   import Select from '../components/Select.svelte';
   import ConfirmButton from '../components/ConfirmButton.svelte';
-  import { api, type Meal, type MealSlot, type Workout } from '../lib/api';
+  import { api, type HabitLog, type Meal, type MealSlot, type Routine, type Workout } from '../lib/api';
+  import { GlassWater, Minus } from '@lucide/svelte';
   import { addDays, fmt, range, today, weekStart } from '../lib/dates';
   import {
     EXERCISES, MACROS, MAX_GRAMS, MAX_KCAL, MAX_MINUTES, SLOTS, dayTotals, estimateBurn, exerciseOf, fmtG, fmtKcal, fmtNum, healthSettings,
@@ -142,6 +143,22 @@
     load(api.mealsBetween(from, to), []).then((m) => (weekMeals = m));
     load(api.workoutsBetween(from, to), []).then((w) => (weekWorkouts = w));
   });
+
+  // Habits linked to water: their count for the day shows (and changes) here.
+  let waterHabits = $state<Routine[]>([]);
+  let waterLogs = $state<HabitLog[]>([]);
+  $effect(() => {
+    data.version;
+    const d = day;
+    load(api.routines(), []).then((h) => (waterHabits = h.filter((x) => x.active && x.link.includes('"water"'))));
+    load(api.habitLogs(d, d), []).then((l) => (waterLogs = l));
+  });
+  const waterCount = (h: Routine) => waterLogs.find((l) => l.habit_id === h.id && l.day === day)?.count ?? 0;
+  async function setWater(h: Routine, n: number) {
+    n = Math.max(0, n);
+    waterLogs = [...waterLogs.filter((l) => l.habit_id !== h.id), ...(n ? [{ habit_id: h.id, day, count: n }] : [])];
+    await mutate(api.setHabitCount(h.id, day, n));
+  }
 
   // Foods eaten in the last two months, for one-click re-adding.
   $effect(() => {
@@ -401,6 +418,18 @@
       {/if}
     </div>
   </div>
+
+  {#each waterHabits as h (h.id)}
+    {@const n = waterCount(h)}
+    <div class="water">
+      <GlassWater size={17} />
+      <span class="wt">{h.title}</span>
+      <span class="cups">{#each Array(Math.max(h.target, n)) as _, i (i)}<i class:on={i < n}></i>{/each}</span>
+      <span class="wn tabular"><b>{n}</b> / {h.target}{h.unit ? ' ' + h.unit : ''}</span>
+      <button class="icon-btn" onclick={() => setWater(h, n - 1)} disabled={!n} aria-label="−"><Minus size={15} /></button>
+      <button class="icon-btn" onclick={() => setWater(h, n + 1)} aria-label="+"><Plus size={15} /></button>
+    </div>
+  {/each}
 
   <div class="week">
     {#each weekDays as w (w.date)}
@@ -1307,4 +1336,11 @@
       display: none;
     }
   }
+  .water { display: flex; align-items: center; gap: 10px; padding: 8px 4px 8px 12px; margin: 12px 0; border-bottom: 1px dashed var(--border); box-shadow: inset 3px 0 0 #9fcfe0; }
+  .water .wt { font-weight: 600; font-size: 14px; }
+  .water .cups { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+  .water .cups i { width: 12px; height: 16px; border: 1.5px solid #7fb5c8; border-top: 0; border-radius: 0 0 3px 3px; }
+  .water .cups i.on { background: #bfe3ee; }
+  .water .wn { font-size: 13px; color: var(--muted); }
+  .water .wn b { color: var(--text); font-size: 15px; }
 </style>

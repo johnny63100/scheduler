@@ -416,7 +416,7 @@ fn snapshot(db: &Db) -> db::DbResult<Value> {
         .into_iter()
         .map(|r| json!({
             "id": r.id, "title": r.title, "group_id": r.group_id, "weekdays": r.weekdays, "active": r.active,
-            "color": r.color, "target": r.target, "unit": r.unit, "created_at": r.created_at,
+            "color": r.color, "target": r.target, "unit": r.unit, "created_at": r.created_at, "link": r.link,
         }))
         .collect();
     // A year of habit counts, for the week, today and the whole-record views.
@@ -780,6 +780,11 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
         }
         "save_habit" => {
             let r: crate::routines::Routine = parse(&item.payload)?;
+            // An older phone page doesn't know about links: keep the stored one.
+            let mut r = r;
+            if item.payload.get("link").is_none() {
+                r.link = db.routines().map_err(|e| e.to_string())?.into_iter().find(|x| x.id == r.id).map(|x| x.link).unwrap_or_default();
+            }
             let title = r.title.trim().to_owned();
             if title.is_empty() {
                 return Err("제목 없음".into());

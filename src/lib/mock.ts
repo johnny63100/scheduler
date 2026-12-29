@@ -89,10 +89,10 @@ export function installMock() {
     created_at: now - (id % 5) * 86_400, completed_at: done ? now - (id % 3) * 86_400 : null,
   });
   const routines: Routine[] = [
-    { id: 9000, title: '물 마시기', group_id: 2, weekdays: [], active: true, created_at: now - 86_400 * 60, color: 0xbfe3ee, target: 8, unit: '잔', position: 0 },
-    { id: 9001, title: '스트레칭 10분', group_id: 2, weekdays: [1, 3, 5], active: true, created_at: now - 86_400 * 40, color: 0xc4e3cc, target: 1, unit: '', position: 1 },
-    { id: 9002, title: '일기 쓰기', group_id: null, weekdays: [], active: true, created_at: now - 86_400 * 90, color: 0xf8d6c0, target: 1, unit: '', position: 2 },
-    { id: 9003, title: '영어 단어', group_id: 1, weekdays: [1, 2, 3, 4, 5], active: true, created_at: now - 86_400 * 30, color: null, target: 1, unit: '', position: 3 },
+    { id: 9000, title: '물 마시기', group_id: 2, weekdays: [], active: true, created_at: now - 86_400 * 60, color: 0xbfe3ee, target: 8, unit: '잔', position: 0, link: '{"type":"water"}' },
+    { id: 9001, title: '스트레칭 10분', group_id: 2, weekdays: [1, 3, 5], active: true, created_at: now - 86_400 * 40, color: 0xc4e3cc, target: 1, unit: '', position: 1, link: '' },
+    { id: 9002, title: '일기 쓰기', group_id: null, weekdays: [], active: true, created_at: now - 86_400 * 90, color: 0xf8d6c0, target: 1, unit: '', position: 2, link: '' },
+    { id: 9003, title: '영어 단어', group_id: 1, weekdays: [1, 2, 3, 4, 5], active: true, created_at: now - 86_400 * 30, color: null, target: 1, unit: '', position: 3, link: '' },
   ];
   const habitLogs: HabitLog[] = [];
   for (let k = 1; k < 120; k++) {

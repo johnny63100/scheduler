@@ -126,6 +126,8 @@ export interface Routine {
   /** What one time is called ("glasses"); empty for a plain tick. */
   unit: string;
   position: number;
+  /** What a tick also logs: '' or JSON {type:'water'} | {type:'routine',id} | {type:'exercise',kind,minutes}. */
+  link: string;
 }
 
 export interface HabitLog {
@@ -274,6 +276,8 @@ export interface Workout {
   /** Calories burned: the estimate when it was saved, or the user's own number. */
   kcal: number;
   note: string;
+  /** Set on workouts a ticked habit logged. */
+  habit_id?: number | null;
 }
 
 /** Which TRPG list an entry belongs to. */

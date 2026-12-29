@@ -82,7 +82,8 @@ CREATE TABLE IF NOT EXISTS routines (
     color      INTEGER,
     target     INTEGER NOT NULL DEFAULT 1,
     unit       TEXT    NOT NULL DEFAULT '',
-    position   INTEGER NOT NULL DEFAULT 0
+    position   INTEGER NOT NULL DEFAULT 0,
+    link       TEXT    NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS habit_logs (
@@ -237,7 +238,8 @@ CREATE TABLE IF NOT EXISTS workouts (
     minutes    INTEGER NOT NULL,
     kcal       INTEGER NOT NULL DEFAULT 0,
     note       TEXT    NOT NULL DEFAULT '',
-    created_at INTEGER NOT NULL
+    created_at INTEGER NOT NULL,
+    habit_id   INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_workouts_date ON workouts(date);
 
@@ -728,6 +730,15 @@ pub(crate) fn migrate(conn: &Connection) -> DbResult<()> {
                  WHERE routine_id IN (SELECT id FROM routines) AND done = 1 AND due IS NOT NULL;
              DELETE FROM todos WHERE routine_id IS NOT NULL;",
         )?;
+    }
+    // A habit can log water or a workout when it's ticked.
+    let has_habit_link = conn.prepare("SELECT 1 FROM pragma_table_info('routines') WHERE name = 'link'")?.exists([])?;
+    if !has_habit_link {
+        conn.execute_batch("ALTER TABLE routines ADD COLUMN link TEXT NOT NULL DEFAULT ''")?;
+    }
+    let has_workout_habit = conn.prepare("SELECT 1 FROM pragma_table_info('workouts') WHERE name = 'habit_id'")?.exists([])?;
+    if !has_workout_habit {
+        conn.execute_batch("ALTER TABLE workouts ADD COLUMN habit_id INTEGER")?;
     }
     // Goals and pins.
     let has_todo_kind = conn.prepare("SELECT 1 FROM pragma_table_info('todos') WHERE name = 'kind'")?.exists([])?;

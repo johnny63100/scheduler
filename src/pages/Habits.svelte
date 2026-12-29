@@ -9,6 +9,8 @@
   import { addDays, parseYmd, today, weekdayNames } from '../lib/dates';
   import { colorOf, countOn, countsOf, isDueOn, doneOn, mondayOf, statsOf } from '../lib/habits';
   import { data, load, mutate } from '../lib/state.svelte';
+  import { EXERCISES, healthLists, loadHealthLists } from '../lib/health.svelte';
+  import { onMount } from 'svelte';
   import { t } from '../lib/i18n.svelte';
 
   type View = 'week' | 'today' | 'overall' | 'stats';
@@ -85,9 +87,33 @@
     else setCount(h, day, countOn(counts, h.id, day) ? 0 : 1);
   }
 
+  onMount(() => { if (!healthLists.loaded) loadHealthLists(); });
+
+  // ---- what a tick also logs in 식단·운동
+  type Link = { type?: string; id?: number; kind?: string; minutes?: number };
+  const linkOf = (h: Routine): Link => { try { return JSON.parse(h.link || '{}') ?? {}; } catch { return {}; } };
+  const linkKey = (l: Link) => (l.type === 'routine' ? `routine:${l.id}` : l.type === 'exercise' ? `ex:${l.kind}` : l.type === 'water' ? 'water' : '');
+  const linkOptions = $derived([
+    { value: '', label: t('hb.linkNone') },
+    { value: 'water', label: t('hb.linkWater') },
+    ...healthLists.routines.map((r) => ({ value: `routine:${r.id}`, label: `${t('hb.linkRoutine')} · ${r.name}` })),
+    ...EXERCISES.map((e) => ({ value: `ex:${e.id}`, label: `${t('hb.linkExercise')} · ${t(e.label)}` })),
+  ]);
+  function setLink(v: string) {
+    if (!editing) return;
+    const old = linkOf(editing);
+    editing.link = !v ? '' : v === 'water' ? JSON.stringify({ type: 'water' })
+      : v.startsWith('routine:') ? JSON.stringify({ type: 'routine', id: Number(v.slice(8)) })
+      : JSON.stringify({ type: 'exercise', kind: v.slice(3), minutes: old.minutes ?? 60 });
+  }
+  function setLinkMinutes(m: number) {
+    if (!editing) return;
+    editing.link = JSON.stringify({ ...linkOf(editing), minutes: Math.max(1, Math.round(m) || 60) });
+  }
+
   const blank = (): Routine => ({
     id: 0, title: '', group_id: groupFilter === 'all' ? null : groupFilter, weekdays: [], active: true, created_at: 0,
-    color: PALETTE[habits.length % PALETTE.length].value, target: 1, unit: '', position: 0,
+    color: PALETTE[habits.length % PALETTE.length].value, target: 1, unit: '', position: 0, link: '',
   });
   async function save() {
     const h = editing;
@@ -308,6 +334,16 @@
     <div class="field-row"><span class="small muted">{t('hb.group')}</span>
       <Select bind:value={editing.group_id} label={t('hb.group')} options={[{ value: null as number | null, label: t('todo.ungrouped') }, ...groups.map((g) => ({ value: g.id as number | null, label: g.name, color: hex(g.color) }))]} />
     </div>
+    {@const lk = linkOf(editing)}
+    <div class="two">
+      <div class="field-row"><span class="small muted">{t('hb.link')}</span>
+        <Select value={linkKey(lk)} label={t('hb.link')} options={linkOptions} onchange={setLink} />
+      </div>
+      {#if lk.type === 'exercise'}
+        <div class="field-row"><label class="small muted" for="hb-min">{t('hb.linkMinutes')}</label><input id="hb-min" class="input" type="number" min="1" max="600" value={lk.minutes ?? 60} onchange={(e) => setLinkMinutes(Number(e.currentTarget.value))} /></div>
+      {/if}
+    </div>
+    {#if lk.type}<p class="small muted hint-link">{lk.type === 'water' ? t('hb.linkWaterHint') : t('hb.linkWorkoutHint')}</p>{/if}
     {#if editing.id}<label class="row act"><input type="checkbox" class="switch" bind:checked={editing.active} /> {t('hb.active')}</label>{/if}
     {#snippet footer()}
       {#if editing?.id}<ConfirmButton onconfirm={() => editing && mutate(api.deleteRoutine(editing.id)).then(() => (editing = null))} />{/if}
@@ -410,4 +446,5 @@
   .opt.day { width: 36px; justify-content: center; padding: 4px 0; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .act { gap: 8px; }
+  .hint-link { margin: -6px 0 14px; }
 </style>

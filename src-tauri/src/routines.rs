@@ -35,6 +35,11 @@ pub struct Routine {
     pub unit: String,
     #[serde(default)]
     pub position: i64,
+    /// What a tick also logs in the diet and exercise page, as JSON: empty for nothing,
+    /// {"type":"water"}, {"type":"routine","id":3} (a saved workout routine) or
+    /// {"type":"exercise","kind":"strength","minutes":60}.
+    #[serde(default)]
+    pub link: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -58,6 +63,22 @@ impl Routine {
     }
 }
 
+/// Keeps a link only when it's one of the known kinds.
+fn normalize_link(raw: &str) -> String {
+    let v: serde_json::Value = serde_json::from_str(raw.trim()).unwrap_or_default();
+    match v["type"].as_str() {
+        Some("water") => r#"{"type":"water"}"#.into(),
+        Some("routine") if v["id"].is_i64() => serde_json::json!({ "type": "routine", "id": v["id"] }).to_string(),
+        Some("exercise") => serde_json::json!({
+            "type": "exercise",
+            "kind": v["kind"].as_str().unwrap_or("strength"),
+            "minutes": v["minutes"].as_i64().unwrap_or(60).clamp(1, crate::health::MAX_MINUTES),
+        })
+        .to_string(),
+        _ => String::new(),
+    }
+}
+
 fn routine_from_row(r: &Row) -> DbResult<Routine> {
     let weekdays: String = r.get(3)?;
     Ok(Routine {
@@ -71,13 +92,14 @@ fn routine_from_row(r: &Row) -> DbResult<Routine> {
         target: r.get(7)?,
         unit: r.get(8)?,
         position: r.get(9)?,
+        link: r.get(10)?,
     })
 }
 
 impl Db {
     pub fn routines(&self) -> DbResult<Vec<Routine>> {
         let mut st = self.conn.prepare(
-            "SELECT id, title, group_id, weekdays, active, created_at, color, target, unit, position
+            "SELECT id, title, group_id, weekdays, active, created_at, color, target, unit, position, link
              FROM routines ORDER BY position, id",
         )?;
         st.query_map([], routine_from_row)?.collect()
@@ -94,18 +116,19 @@ impl Db {
         let weekdays = serde_json::to_string(&weekdays).unwrap_or_else(|_| "[]".into());
         let target = r.target.clamp(1, 99);
         let unit = r.unit.trim();
+        let link = normalize_link(&r.link);
         if r.id == 0 {
             let position: i64 = self.conn.query_row("SELECT COALESCE(MAX(position), 0) + 1 FROM routines", [], |x| x.get(0))?;
             self.conn.execute(
-                "INSERT INTO routines(title, group_id, weekdays, active, created_at, color, target, unit, position)
-                 VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-                params![r.title, r.group_id, weekdays, r.active, now_ts(), r.color, target, unit, position],
+                "INSERT INTO routines(title, group_id, weekdays, active, created_at, color, target, unit, position, link)
+                 VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                params![r.title, r.group_id, weekdays, r.active, now_ts(), r.color, target, unit, position, link],
             )?;
             return Ok(self.conn.last_insert_rowid());
         }
         self.conn.execute(
-            "UPDATE routines SET title=?1, group_id=?2, weekdays=?3, active=?4, color=?5, target=?6, unit=?7 WHERE id=?8",
-            params![r.title, r.group_id, weekdays, r.active, r.color, target, unit, r.id],
+            "UPDATE routines SET title=?1, group_id=?2, weekdays=?3, active=?4, color=?5, target=?6, unit=?7, link=?8 WHERE id=?9",
+            params![r.title, r.group_id, weekdays, r.active, r.color, target, unit, link, r.id],
         )?;
         Ok(r.id)
     }
@@ -141,14 +164,66 @@ impl Db {
         let day = day.format(D_FMT).to_string();
         if count <= 0 {
             self.conn.execute("DELETE FROM habit_logs WHERE habit_id=?1 AND day=?2", params![id, day])?;
-            return Ok(());
+        } else {
+            // Only for a habit that exists (a late request from the phone may name a deleted one).
+            self.conn.execute(
+                "INSERT INTO habit_logs(habit_id, day, count) SELECT id, ?2, ?3 FROM routines WHERE id=?1
+                 ON CONFLICT(habit_id, day) DO UPDATE SET count=excluded.count",
+                params![id, day, count.min(999)],
+            )?;
         }
-        // Only for a habit that exists (a late request from the phone may name a deleted one).
-        self.conn.execute(
-            "INSERT INTO habit_logs(habit_id, day, count) SELECT id, ?2, ?3 FROM routines WHERE id=?1
-             ON CONFLICT(habit_id, day) DO UPDATE SET count=excluded.count",
-            params![id, day, count.min(999)],
-        )?;
+        self.log_habit_workouts(id, &day, count)
+    }
+
+    /// A habit linked to a workout logs it once when the day's target is reached, and takes
+    /// it away again when the tick is undone.
+    fn log_habit_workouts(&self, id: i64, day: &str, count: i64) -> DbResult<()> {
+        let Some(h) = self.routines()?.into_iter().find(|h| h.id == id) else { return Ok(()) };
+        let link: serde_json::Value = serde_json::from_str(&h.link).unwrap_or_default();
+        let items: Vec<(String, i64, Option<i64>, String)> = match link["type"].as_str() {
+            Some("exercise") => vec![(
+                link["kind"].as_str().unwrap_or("strength").to_owned(),
+                link["minutes"].as_i64().unwrap_or(60).clamp(1, crate::health::MAX_MINUTES),
+                None,
+                String::new(),
+            )],
+            Some("routine") => {
+                let saved: serde_json::Value = self
+                    .setting("health.routines")?
+                    .and_then(|s| serde_json::from_str(&s).ok())
+                    .unwrap_or_default();
+                let found = saved.as_array().and_then(|l| l.iter().find(|r| r["id"].as_i64() == link["id"].as_i64())).cloned();
+                found
+                    .and_then(|r| r["items"].as_array().cloned())
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|i| (
+                        i["kind"].as_str().unwrap_or("strength").to_owned(),
+                        i["minutes"].as_i64().unwrap_or(30).clamp(1, crate::health::MAX_MINUTES),
+                        i["kcal"].as_i64(),
+                        i["note"].as_str().unwrap_or("").to_owned(),
+                    ))
+                    .collect()
+            }
+            _ => return Ok(()),
+        };
+        let have: i64 = self.conn.query_row("SELECT COUNT(*) FROM workouts WHERE habit_id=?1 AND date=?2", params![id, day], |r| r.get(0))?;
+        if count >= h.target.max(1) {
+            if have > 0 {
+                return Ok(());
+            }
+            let weight: f64 = self.setting_or("health.weight", 60f64);
+            for (kind, minutes, kcal, note) in items {
+                let kcal = kcal.unwrap_or_else(|| crate::health::estimate_burn(&kind, minutes, weight));
+                let note = if note.is_empty() { h.title.clone() } else { note };
+                self.conn.execute(
+                    "INSERT INTO workouts(date, kind, minutes, kcal, note, created_at, habit_id) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                    params![day, kind, minutes, kcal, note, now_ts(), id],
+                )?;
+            }
+        } else if have > 0 {
+            self.conn.execute("DELETE FROM workouts WHERE habit_id=?1 AND date=?2", params![id, day])?;
+        }
         Ok(())
     }
 }
@@ -161,7 +236,7 @@ mod tests {
     fn habit(title: &str, weekdays: Vec<u8>, target: i64) -> Routine {
         Routine {
             id: 0, title: title.into(), group_id: None, weekdays, active: true, created_at: 0,
-            color: None, target, unit: String::new(), position: 0,
+            color: None, target, unit: String::new(), position: 0, link: String::new(),
         }
     }
 
@@ -193,12 +268,38 @@ mod tests {
     }
 
     #[test]
+    fn linked_habits_log_workouts() {
+        let (db, path) = temp_db();
+        db.set_setting("health.routines", r#"[{"id":7,"name":"PT","items":[{"kind":"strength","minutes":50,"kcal":null,"note":""},{"kind":"stretching","minutes":10,"kcal":20,"note":"쿨다운"}]}]"#).unwrap();
+        let pt = db.save_routine(&Routine { link: r#"{"type":"routine","id":7}"#.into(), ..habit("PT", vec![], 1) }).unwrap();
+        let walk = db.save_routine(&Routine { link: r#"{"type":"exercise","kind":"walking","minutes":"x"}"#.into(), ..habit("산책", vec![], 1) }).unwrap();
+        let water = db.save_routine(&Routine { link: r#"{"type":"water","extra":1}"#.into(), ..habit("물", vec![], 8) }).unwrap();
+        assert_eq!(db.routines().unwrap()[2].link, r#"{"type":"water"}"#);
+        let day = d("2026-10-29");
+        db.set_habit_count(pt, day, 1).unwrap();
+        db.set_habit_count(pt, day, 1).unwrap();
+        db.set_habit_count(walk, day, 1).unwrap();
+        db.set_habit_count(water, day, 8).unwrap();
+        let ws = db.workouts_between(day, day).unwrap();
+        let got: Vec<_> = ws.iter().map(|w| (w.kind.as_str(), w.minutes, w.note.as_str(), w.habit_id)).collect();
+        assert_eq!(got, [("strength", 50, "PT", Some(pt)), ("stretching", 10, "쿨다운", Some(pt)), ("walking", 60, "산책", Some(walk))]);
+        assert_eq!(ws[1].kcal, 20);
+        assert!(ws[0].kcal > 0, "estimated");
+        // Unticking takes them away; deleting the logged workout unticks the habit.
+        db.set_habit_count(pt, day, 0).unwrap();
+        assert_eq!(db.workouts_between(day, day).unwrap().len(), 1);
+        db.delete_workout(ws[2].id).unwrap();
+        assert!(db.habit_logs(day, day).unwrap().iter().all(|l| l.habit_id != walk));
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
     fn old_routine_copies_become_the_record() {
         let (db, path) = temp_db();
         let c = &db.conn;
         c.execute_batch(
             "ALTER TABLE routines DROP COLUMN color; ALTER TABLE routines DROP COLUMN target;
-             ALTER TABLE routines DROP COLUMN unit; ALTER TABLE routines DROP COLUMN position;
+             ALTER TABLE routines DROP COLUMN unit; ALTER TABLE routines DROP COLUMN position; ALTER TABLE routines DROP COLUMN link;
              INSERT INTO routines(id, title, weekdays, active, created_at) VALUES(5, 'Water', '[]', 1, 0);
              INSERT INTO todos(title, done, due, created_at, routine_id) VALUES('Water', 1, '2026-10-29', 0, 5);
              INSERT INTO todos(title, done, due, created_at, routine_id) VALUES('Water', 0, '2026-10-30', 0, 5);

@@ -58,6 +58,21 @@ pub struct Workout {
     /// Calories burned: the estimate when it was saved, or the user's own number.
     pub kcal: i64,
     pub note: String,
+    /// Set on workouts a ticked habit logged (they go when the tick does).
+    #[serde(default)]
+    pub habit_id: Option<i64>,
+}
+
+/// METs of the preset exercises (same table as src/lib/health.svelte.ts).
+const METS: &[(&str, f64)] = &[
+    ("walking", 3.5), ("running", 9.8), ("cycling", 7.5), ("swimming", 7.0), ("strength", 5.0), ("hiit", 8.0),
+    ("yoga", 2.5), ("pilates", 3.0), ("hiking", 6.0), ("dance", 5.0), ("sports", 6.5), ("stretching", 2.3),
+];
+
+/// Estimated calories burned: MET × body weight (kg) × hours.
+pub fn estimate_burn(kind: &str, minutes: i64, weight: f64) -> i64 {
+    let met = METS.iter().find(|(k, _)| *k == kind).map_or(METS[0].1, |(_, m)| *m);
+    if minutes <= 0 { 0 } else { (met * weight * minutes as f64 / 60.0).round() as i64 }
 }
 
 /// Upper limits that catch typos (an extra zero) without getting in anyone's way.
@@ -67,7 +82,7 @@ pub const MAX_MINUTES: i64 = 24 * 60;
 pub const MAX_GRAMS: f64 = 2_000.0;
 
 const MEAL_COLS: &str = "id, date, slot, name, kcal, eaten, carbs, protein, fat";
-const WORKOUT_COLS: &str = "id, date, kind, minutes, kcal, note";
+const WORKOUT_COLS: &str = "id, date, kind, minutes, kcal, note, habit_id";
 
 fn meal_from_row(r: &Row) -> DbResult<Meal> {
     Ok(Meal {
@@ -91,6 +106,7 @@ fn workout_from_row(r: &Row) -> DbResult<Workout> {
         minutes: r.get(3)?,
         kcal: r.get(4)?,
         note: r.get(5)?,
+        habit_id: r.get(6)?,
     })
 }
 
@@ -170,6 +186,16 @@ impl Db {
             .query_row(&format!("SELECT {WORKOUT_COLS} FROM workouts WHERE id=?1"), [id], workout_from_row)
             .optional()?;
         self.conn.execute("DELETE FROM workouts WHERE id=?1", [id])?;
+        // The last workout a habit logged that day: the habit's tick goes too.
+        if let Some(w) = &stored {
+            if let Some(h) = w.habit_id {
+                let date = w.date.format(D_FMT).to_string();
+                let left: i64 = self.conn.query_row("SELECT COUNT(*) FROM workouts WHERE habit_id=?1 AND date=?2", params![h, date], |r| r.get(0))?;
+                if left == 0 {
+                    self.conn.execute("DELETE FROM habit_logs WHERE habit_id=?1 AND day=?2", params![h, date])?;
+                }
+            }
+        }
         Ok(stored)
     }
 }
@@ -242,7 +268,7 @@ mod tests {
     fn workouts_are_queried_by_date_range() {
         let (db, path) = temp_db();
         let add = |day, kind: &str| {
-            db.save_workout(&Workout { id: 0, date: d(day), kind: kind.into(), minutes: 30, kcal: 200, note: String::new() })
+            db.save_workout(&Workout { id: 0, date: d(day), kind: kind.into(), minutes: 30, kcal: 200, note: String::new(), habit_id: None })
                 .unwrap()
         };
         add("2026-10-01", "walking");

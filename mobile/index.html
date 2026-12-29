@@ -369,6 +369,15 @@
   .hsub button.on { color: var(--text); box-shadow: inset 0 -1.5px 0 var(--text); }
   .hsub small { font-weight: 500; color: var(--muted); margin-left: 2px; }
   .hsub .spacer { flex: 1; }
+  .hwater { display: flex; align-items: center; gap: 8px; padding: 10px 2px 10px 10px; margin: 10px 0; box-shadow: inset 3px 0 0 #9fcfe0; border-bottom: 1px dashed var(--border); }
+  .hwater .t { font-weight: 600; font-size: 14.5px; flex: none; }
+  .hwater .cups { flex: 1; display: flex; gap: 3px; flex-wrap: wrap; }
+  .hwater .cups i { width: 9px; height: 13px; border: 1.5px solid #7fb5c8; border-top: 0; border-radius: 0 0 2px 2px; }
+  .hwater .cups i.on { background: #bfe3ee; }
+  .hwater .n { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hwater .n b { color: var(--text); font-size: 15px; }
+  .hwater button { width: 34px; height: 32px; border: 1px solid var(--text); background: none; font: inherit; font-size: 17px; color: var(--text); }
+  .hwater button:disabled { opacity: .3; }
   .hcard.sorting { padding: 8px 0; }
   .hcard.sorting .hhead { margin-bottom: 0; align-items: center; }
   .hmove { display: flex; gap: 6px; flex: none; }
@@ -1302,6 +1311,11 @@ function renderHealth() {
     ${macroSum(meals.filter((m) => m.eaten))}
     ${planned ? `<div class="label" style="margin-top:10px">예정까지 다 먹으면 ${planned > left ? `<b style="color:var(--danger)">${fmt(planned - left)} kcal 넘쳐요</b>` : `${fmt(left - planned)} kcal 남아요`}</div>` : ''}
     <div class="label" style="margin-top:6px">목표 ${fmt(h.goal)} kcal · 체중 ${h.weight} kg (PC 설정)</div></div>`;
+  const hm = habitCounts();
+  for (const wh of habitList().filter((x) => x.active !== false && (x.link ?? '').includes('"water"'))) {
+    const n = hCount(hm, wh.id, healthDay), tg = hTarget(wh);
+    html += `<div class="hwater"><span class="t">💧 ${esc(wh.title)}</span><span class="cups">${Array.from({ length: Math.max(tg, n) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span><span class="n"><b>${n}</b>/${tg}${wh.unit ? esc(wh.unit) : ''}</span><button data-hwater="${wh.id}" data-dir="-1" ${n ? '' : 'disabled'}>−</button><button data-hwater="${wh.id}" data-dir="1">+</button></div>`;
+  }
   for (const [id, label, icon] of SLOTS) {
     const list = meals.filter((m) => m.slot === id);
     const sum = list.reduce((a, m) => a + Number(m.kcal), 0);
@@ -2400,7 +2414,7 @@ function drawHabitDetail() {
 
 function openHabitEdit(h = null) {
   const groups = snapshot?.todo_groups ?? [];
-  const e = h ? { ...h, weekdays: [...(h.weekdays ?? [])] } : { id: 0, title: '', group_id: null, weekdays: [], active: true, color: PALETTE[habitList().length % PALETTE.length], target: 1, unit: '' };
+  const e = h ? { ...h, weekdays: [...(h.weekdays ?? [])] } : { id: 0, title: '', group_id: null, weekdays: [], active: true, color: PALETTE[habitList().length % PALETTE.length], target: 1, unit: '', link: '' };
   sheet2 = { type: 'habit-edit', h: e };
   openSheet2(`<div class="grab"></div><div class="sheet-title">${h ? '습관 수정' : '새 습관'}</div>
     <form id="f-habit">
@@ -2411,6 +2425,10 @@ function openHabitEdit(h = null) {
         <div class="field"><label>하루 목표</label><input class="input" type="number" name="target" min="1" max="99" inputmode="numeric" value="${hTarget(e)}" /></div>
         <div class="field"><label>단위</label><input class="input" name="unit" placeholder="잔" value="${esc(e.unit ?? '')}" /></div>
       </div>
+      <div class="row2">
+        <div class="field"><label>식단·운동 연결</label><select class="input" name="link" id="h-link">${linkOptionsHtml(e)}</select></div>
+        <div class="field" id="h-link-min" ${linkOf(e).type === 'exercise' ? '' : 'hidden'}><label>시간(분)</label><input class="input" type="number" name="link_minutes" min="1" max="600" inputmode="numeric" value="${linkOf(e).minutes ?? 60}" /></div>
+      </div>
       <div class="field"><label>묶음</label><select class="input" name="group_id"><option value="">그룹 없음</option>${groups.map((g) => `<option value="${g.id}" ${g.id === e.group_id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></div>
       ${h ? `<label class="toggle">사용 중<input type="checkbox" class="switch" name="active" ${e.active !== false ? 'checked' : ''} /></label>` : ''}
       <button class="btn" type="submit">${h ? '저장' : '습관 추가'}</button>
@@ -2418,11 +2436,25 @@ function openHabitEdit(h = null) {
     </form>`);
   drawHabitDays();
 }
+const linkOf = (h) => { try { return JSON.parse(h.link || '{}') ?? {}; } catch { return {}; } };
+function linkOptionsHtml(h) {
+  const l = linkOf(h);
+  const cur = l.type === 'routine' ? `routine:${l.id}` : l.type === 'exercise' ? `ex:${l.kind}` : l.type === 'water' ? 'water' : '';
+  const opts = [['', '없음'], ['water', '물'], ...(snapshot?.health?.routines ?? []).map((r) => [`routine:${r.id}`, `루틴 · ${r.name}`]), ...EXERCISES.map(([id, name]) => [`ex:${id}`, `운동 · ${name}`])];
+  return opts.map(([v, n]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(n)}</option>`).join('');
+}
+function linkFromForm(f) {
+  const v = f.link.value;
+  if (!v) return '';
+  if (v === 'water') return JSON.stringify({ type: 'water' });
+  if (v.startsWith('routine:')) return JSON.stringify({ type: 'routine', id: Number(v.slice(8)) });
+  return JSON.stringify({ type: 'exercise', kind: v.slice(3), minutes: Math.max(1, Math.round(Number(f.link_minutes.value) || 60)) });
+}
 function drawHabitDays() {
   const e = sheet2?.h;
   if (!e) return;
   const on = (d) => !e.weekdays.length || e.weekdays.includes(d);
-  $('#h-days').innerHTML = `<button type="button" data-hday="all" class="${!e.weekdays.length ? 'on' : ''}">매일</button>` + [1, 2, 3, 4, 5, 6, 0].map((d) => `<button type="button" data-hday="${d}" class="${on(d) ? 'on' : ''}">${DOW[d]}</button>`).join('');
+  $('#h-days').innerHTML = `<button type="button" data-hwd="all" class="${!e.weekdays.length ? 'on' : ''}">매일</button>` + [1, 2, 3, 4, 5, 6, 0].map((d) => `<button type="button" data-hwd="${d}" class="${on(d) ? 'on' : ''}">${DOW[d]}</button>`).join('');
 }
 
 // ---- 처음 100
@@ -2549,6 +2581,12 @@ function suggestIdeas(conds, fields) {
 document.addEventListener('click', async (e) => {
   const t = e.target;
   if (!t.closest) return;
+  const hw = t.closest('[data-hwater]');
+  if (hw) {
+    const h = habitList().find((x) => String(x.id) === hw.dataset.hwater);
+    if (h) setHabitCount(h, healthDay, hCount(habitCounts(), h.id, healthDay) + Number(hw.dataset.dir));
+    return;
+  }
   // 할 일 page
   if (t.closest('#p-todos')) {
     const hs = t.closest('[data-hsub]'); if (hs) { habitSub = hs.dataset.hsub; habitSorting = false; return renderTodos(); }
@@ -2583,11 +2621,11 @@ document.addEventListener('click', async (e) => {
   // habit edit
   const hc = t.closest('[data-hcolor]');
   if (hc && s?.h) { s.h.color = Number(hc.dataset.hcolor); document.querySelectorAll('#h-colors button').forEach((b) => b.classList.toggle('on', b === hc)); return; }
-  const hd = t.closest('[data-hday]');
+  const hd = t.closest('[data-hwd]');
   if (hd && s?.h) {
-    if (hd.dataset.hday === 'all') s.h.weekdays = [];
+    if (hd.dataset.hwd === 'all') s.h.weekdays = [];
     else {
-      const d = Number(hd.dataset.hday);
+      const d = Number(hd.dataset.hwd);
       const cur = s.h.weekdays.length ? s.h.weekdays : [0, 1, 2, 3, 4, 5, 6];
       const next = cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d];
       s.h.weekdays = next.length === 7 || !next.length ? [] : next;
@@ -2635,6 +2673,7 @@ document.addEventListener('change', async (e) => {
     drawFirstPhoto();
   }
   if (e.target.name === 'done' && e.target.closest('#f-first')) $('#fs-done-fields').hidden = !e.target.checked;
+  if (e.target.id === 'h-link') $('#h-link-min').hidden = !e.target.value.startsWith('ex:');
 });
 
 document.addEventListener('submit', async (e) => {
@@ -2649,6 +2688,7 @@ document.addEventListener('submit', async (e) => {
       id: typeof h.id === 'number' ? h.id : 0, title, weekdays: h.weekdays, color: h.color,
       target: Math.max(1, Math.min(99, Math.round(Number(f.target.value) || 1))), unit: f.unit.value.trim(),
       group_id: f.group_id.value ? Number(f.group_id.value) : null, active: f.active ? f.active.checked : true,
+      link: linkFromForm(f),
     };
     const btn = f.querySelector('[type=submit]');
     btn.disabled = true;
