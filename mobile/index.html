@@ -361,6 +361,104 @@
   .wait-badge { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
   .wait { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border: 1.5px solid var(--faint); border-radius: 50%; vertical-align: middle; }
   .todo .x.wdrop { margin-left: 4px; font-size: 16px; }
+
+  /* ---- habits and 처음 100 */
+  .tview button { font-size: 13.5px; white-space: nowrap; }
+  .hsub { display: flex; gap: 16px; margin: 8px 2px 10px; }
+  .hsub button { border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--faint); padding: 2px 0; }
+  .hsub button.on { color: var(--text); box-shadow: inset 0 -1.5px 0 var(--text); }
+  .hsub small { font-weight: 500; color: var(--muted); margin-left: 2px; }
+  .hchips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+  .hchips button { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--surface-3); background: none; color: var(--text); font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 999px; }
+  .hchips button i { width: 7px; height: 7px; border-radius: 50%; }
+  .hchips button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .hcard { border-top: 1px solid var(--border); padding: 12px 0 10px; }
+  .hcard:first-of-type { border-top-color: var(--text); }
+  .hcard.paused { opacity: .5; }
+  .hhead { display: flex; align-items: baseline; gap: 8px; padding-left: 10px; box-shadow: inset 3px 0 0 var(--hc); margin-bottom: 10px; }
+  .hhead b { font-size: 15.5px; font-weight: 600; flex: 1; min-width: 0; }
+  .hhead small { font-size: 12px; color: var(--muted); flex: none; }
+  .hweek { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .stamp { border: 0; background: none; padding: 4px 0 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; font: inherit; color: var(--text); }
+  .stamp small { font-size: 11px; color: var(--muted); }
+  .stamp.now { background: color-mix(in srgb, var(--hc) 22%, transparent); }
+  .stamp.now small { color: var(--text); font-weight: 700; }
+  .stamp span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700;
+    border: 1.5px solid color-mix(in srgb, var(--hc) 70%, var(--text)); background: conic-gradient(var(--hc) calc(var(--f) * 360deg), transparent 0); }
+  .stamp span svg { width: 16px; height: 16px; }
+  .stamp.full span { background: var(--hc); }
+  .stamp.off:not(.full) span { border-style: dashed; border-color: color-mix(in srgb, var(--muted) 45%, transparent); }
+  .stamp.future span { opacity: .35; }
+  .hprog { display: block; height: 4px; background: var(--border); }
+  .hprog i { display: block; height: 100%; background: var(--text); transition: width .2s; }
+  .hprog-t { font-size: 12.5px; color: var(--muted); margin: 6px 2px 12px; }
+  .hrow { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; font: inherit; color: var(--text); text-align: left; margin-bottom: 6px; min-height: 52px; padding: 8px 12px 8px 14px;
+    background: color-mix(in srgb, var(--hc) 40%, transparent); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--hc) 70%, var(--text)); }
+  .hrow .t { flex: 1; min-width: 0; font-size: 15.5px; }
+  .hrow.done { background: color-mix(in srgb, var(--hc) 14%, transparent); }
+  .hrow.done .t { text-decoration: line-through; color: var(--muted); }
+  .hcnt { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hcnt b { font-size: 16px; color: var(--text); }
+  .hbox { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--text); background: var(--bg); color: var(--bg); padding: 0; border-radius: 2px; }
+  .hbox.on { background: var(--text); }
+  .hbox svg { width: 15px; height: 15px; }
+  .hrest { font-size: 12.5px; color: var(--muted); margin: 14px 2px; }
+  .hcard.over .hhead { align-items: center; }
+  .hheat { display: flex; gap: 2px; }
+  .hcol { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .hcol i { aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--hc) calc(var(--f) * 100%), var(--surface-2)); }
+  .hcol i.future { background: transparent; }
+  .hline { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; border-bottom: 1px solid var(--border); background: none; font: inherit; color: var(--text); padding: 12px 2px; margin-top: 6px; }
+  .hline b { font-size: 15px; }
+  .hline .hprog { flex: 1; }
+  .hline span:last-child { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .linkbtn { border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--text); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
+  .hsheet-h { display: flex; align-items: center; gap: 10px; padding-left: 10px; box-shadow: inset 3px 0 0 var(--hc); }
+  .hsheet-h b { flex: 1; font-size: 19px; }
+  .hsheet-sub { color: var(--muted); font-size: 13.5px; margin: 8px 2px 4px; text-align: center; }
+  .hcounter { display: flex; align-items: center; justify-content: center; gap: 24px; margin: 12px 0; }
+  .hcounter button { width: 58px; height: 58px; border: 1px solid var(--text); background: var(--surface); font: inherit; font-size: 28px; color: var(--text); }
+  .hcounter button:disabled { opacity: .3; }
+  .hring { width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(closest-side, var(--surface) 85%, transparent 86%), conic-gradient(color-mix(in srgb, var(--hc) 70%, var(--text)) calc(var(--f) * 360deg), var(--surface-2) 0); }
+  .hring b { font-size: 42px; font-variant-numeric: tabular-nums; }
+  .hcomplete { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; border: 0; background: none; font: inherit; font-weight: 700; font-size: 15px; color: var(--text); padding: 10px; }
+  .hcomplete svg { width: 18px; height: 18px; }
+  .htiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 16px 0 14px; }
+  .htiles div { border: 1px solid var(--border); border-top: 3px solid var(--hc); padding: 8px 8px; display: flex; flex-direction: column; }
+  .htiles b { font-size: 21px; font-variant-numeric: tabular-nums; }
+  .htiles b small { font-size: 12px; }
+  .htiles span { font-size: 11px; color: var(--muted); }
+  .hsheet h4 { font-size: 13px; margin: 6px 2px 8px; }
+  .hbars { display: flex; align-items: flex-end; gap: 5px; height: 110px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .hbars span { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; position: relative; }
+  .hbars i { display: block; background: var(--hc); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hc) 60%, var(--text)); min-height: 1px; }
+  .hbars small { position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
+  .hdays { display: flex; gap: 5px; flex-wrap: wrap; }
+  .hdays button { min-width: 36px; border: 1px solid var(--surface-3); background: none; font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 999px; color: var(--text); }
+  .hdays button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  #sheet2 .btn.danger { margin-top: 8px; }
+  .fgrid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+  .fcell { aspect-ratio: 1; background: var(--surface-2); border: 0; padding: 0; display: grid; place-items: center; font: inherit; font-size: 10px; font-weight: 700; color: var(--bg); overflow: hidden; border-radius: 1px; }
+  .fcell.on { background: var(--text); }
+  .fcell.ph { background: var(--surface-3); }
+  .fcell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .fcell.next { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text); color: var(--text); font-size: 16px; font-weight: 500; }
+  .year-note { font-size: 12px; color: var(--muted); text-align: right; margin: 6px 2px 14px; }
+  .flist { padding: 0; }
+  .frow { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; border-bottom: 1px dashed var(--border); background: none; font: inherit; color: var(--text); text-align: left; padding: 11px 12px; }
+  .frow:last-child { border-bottom: 0; }
+  .frow .no { width: 22px; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .frow .t { flex: 1; min-width: 0; display: flex; flex-direction: column; border: 0; background: none; font: inherit; color: var(--text); text-align: left; padding: 0; font-size: 15px; }
+  .frow .t small { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .frow .d { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .fbtns { display: flex; gap: 8px; margin-bottom: 12px; }
+  .fbtns button { flex: 1; border: 1px solid var(--text); background: none; font: inherit; font-weight: 600; font-size: 14px; color: var(--text); padding: 10px; }
+  .fbtns button:disabled { opacity: .35; }
+  .flist.ideas { margin-top: 14px; }
+  .fphoto { display: flex; align-items: center; gap: 12px; }
+  .fphoto img { width: 88px; height: 88px; object-fit: cover; }
+  .fadd { border: 1px dashed var(--surface-3); background: none; font: inherit; color: var(--text); padding: 12px 18px; }
 </style>
 </head>
 <body>
@@ -541,6 +639,8 @@
     <button class="btn danger" type="button" id="workout-delete" hidden>삭제</button>
   </form>
 </div>
+<div class="scrim" id="scrim2" hidden></div>
+<div class="sheet" id="sheet2" hidden role="dialog" aria-modal="true"><div id="sheet2-body"></div></div>
 
 <div class="toast" id="toast"></div>
 
@@ -775,6 +875,7 @@ function render() {
   shownHealth = [];
   shownMoney = [];
   ({ calendar: renderCalendar, events: renderEvents, todos: renderTodos, health: renderHealth, money: renderMoney, notes: renderNotes })[tab]();
+  if (sheet2?.type === 'habit') drawHabitDetail();
 }
 
 function ago(ms) {
@@ -1044,7 +1145,7 @@ function todoDueRow(t) {
   return `<div class="ev todo-due ${done ? 'done' : ''}"><span class="bar" style="background:var(--surface-3)"></span><span class="time">${t.due_time || '마감'}</span><div class="body"><div class="title">${esc(t.title)}</div></div></div>`;
 }
 
-let todoView = 'tasks';   // tasks | goals
+let todoView = 'tasks';   // tasks | habits | goals | firsts
 
 /** Todos as the phone sees them: the PC's list plus what was sent but not applied yet. */
 function todoList() {
@@ -1059,16 +1160,6 @@ function todoList() {
 }
 
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
-function routineLabel(id) {
-  const r = (snapshot?.routines ?? []).find((x) => x.id === id);
-  if (!r) return '루틴';
-  const w = [...(r.weekdays ?? [])].sort();
-  if (!w.length || w.length === 7) return '매일';
-  if (w.join() === '1,2,3,4,5') return '평일';
-  if (w.join() === '0,6') return '주말';
-  return w.map((d) => WD[d]).join('');
-}
-
 function renderTodos() {
   const el = $('#p-todos');
   const today = todayStr();
@@ -1082,7 +1173,8 @@ function renderTodos() {
   const row = (t, extra = {}) => todoRow(t, null, today, false, extra);
   const sec = (title, count, body) => body ? `<div class="tsec"><h3>${title}${count != null ? ` <small>${count}</small>` : ''}</h3><div class="card">${body}</div></div>` : '';
 
-  let html = `<div class="tview">${[['tasks', '할 일'], ['goals', '목표']].map(([k, n]) => `<button data-tv="${k}" class="${todoView === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  let html = `<div class="tview">${TODO_VIEWS.map((k) => `<button data-tv="${k}" class="${todoView === k ? 'on' : ''}">${TODO_VIEW_NAMES[k]}</button>`).join('')}</div>`;
+  if (todoView === 'habits' || todoView === 'firsts') { el.innerHTML = html + (todoView === 'habits' ? habitsHtml() : firstsHtml()); return; }
   const pins = all.filter((t) => t.kind === 'pin');
 
   if (todoView === 'tasks') {
@@ -1090,16 +1182,17 @@ function renderTodos() {
       const dayNo = Math.floor(parseYmd(today).getTime() / 864e5);
       html += `<div class="pin-line" data-tv="goals">${esc(pins[dayNo % pins.length].title)}</div>`;
     }
-    const routine = all.filter((t) => t.routine_id && t.due === today && !t.parent_id);
+    const hm = habitCounts();
+    const hdue = habitList().filter((h) => h.active !== false && hDue(h, today));
     const due = all.filter((t) => t.kind === 'task' && !t.routine_id && !t.parent_id && t.due && (t.due < today ? !t.done : t.due === today)).sort(byDue);
     const steps = all.filter((t) => isStep(t) && t.due && (t.due < today ? !t.done : t.due === today)).sort(byDue);
     const doneCount = (l) => `${l.filter((t) => t.done).length}/${l.length}`;
     // Today is implied here: show only a time, or the date when it's overdue.
     const lite = (t) => (t.due === today ? { ...t, due: null } : t);
-    html += sec('루틴', routine.length ? doneCount(routine) : null, routine.map((t) => row(lite(t), { tag: routineLabel(t.routine_id) })).join(''));
+    if (hdue.length) html += `<button class="hline" data-tv="habits"><b>습관</b><span class="hprog"><i style="width:${(hdue.filter((h) => hDone(hm, h, today)).length / hdue.length) * 100}%"></i></span><span>${hdue.filter((h) => hDone(hm, h, today)).length}/${hdue.length}</span></button>`;
     html += sec('오늘까지', due.filter((t) => !t.done).length, due.map((t) => row(lite(t), { dot: gcol(t), time: t.due === today ? t.due_time : null })).join(''));
     html += sec('목표에서', null, steps.map((t) => row(lite(t), { sub: goalOf(t)?.title, time: t.due === today ? t.due_time : null })).join(''));
-    if (!routine.length && !due.length && !steps.length) html += `<div class="tsec"><h3>오늘</h3><div class="empty slim">오늘 할 일 없음</div></div>`;
+    if (!hdue.length && !due.length && !steps.length) html += `<div class="tsec"><h3>오늘</h3><div class="empty slim">오늘 할 일 없음</div></div>`;
   }
 
   if (todoView === 'tasks') {
@@ -1478,8 +1571,9 @@ $('#p-todos').addEventListener('touchend', (e) => {
   const dx = t.clientX - todoSwipe.x, dy = t.clientY - todoSwipe.y;
   todoSwipe = null;
   if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-  const next = dx < 0 ? 'goals' : 'tasks';
-  if (next === todoView) return;
+  const idx = TODO_VIEWS.indexOf(todoView) + (dx < 0 ? 1 : -1);
+  if (idx < 0 || idx >= TODO_VIEWS.length) return;
+  const next = TODO_VIEWS[idx];
   todoView = next;
   window.scrollTo({ top: 0 });
   renderTodos();
@@ -1923,6 +2017,8 @@ function openSheet(ev = null) {
   if (tab === 'health' && !ev) return openHealthSheet('meal');
   if (tab === 'money' && !ev) return openMoneySheet('expense');
   if (tab === 'notes' && !ev) { $('#memo-input')?.focus(); return; }
+  if (tab === 'todos' && !ev && todoView === 'habits') return openHabitEdit();
+  if (tab === 'todos' && !ev && todoView === 'firsts') return openFirstEdit();
   if (tab === 'todos' && !ev) return openTodoSheet(todoView === 'goals' ? 'goal' : 'task');
   editingHealth = null; editingMoney = null;
   showKinds(['event', 'todo']);
@@ -2081,6 +2177,488 @@ $('#f-todo').onsubmit = async (e) => {
   f.querySelector('[type=submit]').disabled = false;
   if (ok) { closeSheet(); toast('보냄'); }
 };
+
+const FIRST_IDEAS = [["혼자 회전초밥집 가기","음식",["밖","혼자","떨림"]],["미역국 직접 끓여보기","음식",["집"]],["처음 보는 나라 음식점 가기","음식",["밖","둘이"]],["빵 직접 구워보기","음식",["집"]],["김치 직접 담가보기","음식",["집"]],["오마카세 먹어보기","음식",["밖","떨림"]],["혼자 고깃집 가기","음식",["밖","혼자","떨림"]],["편의점 신상 전부 맛보기","음식",["밖","혼자","30분"]],["제철 과일로 잼 만들기","음식",["집"]],["수제 버거 만들기","음식",["집","둘이"]],["처음 듣는 향신료로 요리하기","음식",["집"]],["비건 식당 가보기","음식",["밖"]],["한 번도 안 먹어본 과일 먹기","음식",["30분"]],["라멘 육수부터 끓여보기","음식",["집"]],["도시락 싸서 출근하기","음식",["집"]],["커피 원두 직접 갈아 내려보기","음식",["집","30분"]],["칵테일 하나 직접 만들어보기","음식",["집","30분"]],["전통시장에서 장보기","음식",["밖"]],["쿠키 굽고 나눠주기","음식",["집","둘이"]],["혼자 브런치 카페 가기","음식",["밖","혼자"]],["메뉴판에서 제일 모르는 메뉴 시키기","음식",["밖","떨림","30분"]],["떡 만들어보기","음식",["집"]],["수제비 반죽부터 해보기","음식",["집"]],["처음 가는 동네 산책하기","장소",["밖","무료","혼자"]],["일출 보러 가기","장소",["밖","떨림"]],["혼자 영화관 가기","장소",["밖","혼자"]],["혼자 당일치기 기차 여행","장소",["밖","혼자","떨림"]],["안 가본 미술관 가기","장소",["밖"]],["국립중앙박물관 한 바퀴","장소",["밖","무료"]],["야간 개장 고궁 가기","장소",["밖","둘이"]],["템플스테이 해보기","장소",["밖","떨림"]],["캠핑 가보기","장소",["밖","둘이"]],["찜질방에서 하룻밤","장소",["밖"]],["도서관에서 하루 보내기","장소",["밖","무료","혼자"]],["버스 종점까지 타보기","장소",["밖","혼자"]],["섬 여행 가기","장소",["밖"]],["처음 가는 서점에서 책 한 권 고르기","장소",["밖","혼자"]],["식물원 가기","장소",["밖"]],["천문대에서 별 보기","장소",["밖","둘이"]],["북한산 정상 가보기","장소",["밖","떨림"]],["지하철 끝에서 끝까지 타기","장소",["밖","혼자"]],["동물원 혼자 가기","장소",["밖","혼자"]],["야경 명소에서 사진 찍기","장소",["밖"]],["한옥 숙소에서 자보기","장소",["밖","둘이"]],["새벽 시장 구경하기","장소",["밖"]],["처음 가는 도시에서 숙박하기","장소",["밖","떨림"]],["수영장 자유 수영 가기","장소",["밖","떨림"]],["레코드 가게 가기","장소",["밖"]],["연극 보러 가기","장소",["밖"]],["뮤지컬 혼자 보기","장소",["밖","혼자"]],["재즈 바 가기","장소",["밖","떨림"]],["코딩으로 작은 게임 만들기","배움",["집"]],["외국어로 일기 한 편 쓰기","배움",["집","무료","30분"]],["온라인 강의 하나 끝까지 듣기","배움",["집"]],["원데이 클래스 듣기","배움",["밖"]],["도자기 만들기","배움",["밖"]],["뜨개질로 목도리 뜨기","배움",["집"]],["악기 하나 배워보기","배움",["떨림"]],["캘리그라피 연습하기","배움",["집"]],["수어 인사 배우기","배움",["집","무료","30분"]],["타자 연습으로 기록 갱신","배움",["집","무료","30분"]],["엑셀 함수 새로 하나 익히기","배움",["집","무료","30분"]],["지도 없이 길 찾아가기","배움",["밖","혼자","떨림"]],["요가 클래스 가보기","배움",["밖","떨림"]],["클라이밍 체험하기","배움",["밖","떨림"]],["필름 카메라로 한 롤 찍기","배움",["밖"]],["수채화 그려보기","배움",["집"]],["영어 원서 한 권 읽기","배움",["집"]],["체스 규칙 배워서 한 판 두기","배움",["집","둘이"]],["바둑 배우기","배움",["둘이"]],["명상 앱으로 10분 명상","배움",["집","무료","30분","혼자"]],["응급처치 교육 듣기","배움",["밖"]],["다른 언어로 노래 한 곡 외우기","배움",["집","무료"]],["자격증 하나 따기","배움",["떨림"]],["타로 카드 읽는 법 배우기","배움",["집"]],["칵테일 클래스 듣기","배움",["밖","둘이"]],["가죽 공예 해보기","배움",["밖"]],["향수 직접 만들기","배움",["밖"]],["친구랑 같이 사주 보러 가기","사람",["밖","둘이"]],["오랜 친구에게 손편지 쓰기","사람",["집","무료"]],["처음 보는 사람과 대화하기","사람",["밖","떨림"]],["봉사활동 하기","사람",["밖","떨림"]],["가족에게 요리해주기","사람",["집","둘이"]],["부모님과 단둘이 여행하기","사람",["밖","둘이"]],["동호회 모임 나가보기","사람",["밖","떨림"]],["친구 생일 깜짝 파티 열기","사람",["둘이"]],["고마운 사람에게 선물 보내기","사람",[]],["헌혈하기","사람",["밖","떨림"]],["낯선 동네 주민 행사 참여하기","사람",["밖","떨림"]],["친구에게 먼저 전화 걸기","사람",["무료","30분"]],["펜팔 시작하기","사람",["집"]],["보드게임 카페 가기","사람",["밖","둘이"]],["노래방에서 처음 부르는 노래 부르기","사람",["밖","떨림"]],["조카나 동생이랑 하루 놀기","사람",["둘이"]],["선생님께 안부 연락하기","사람",["무료","30분"]],["번지점프 해보기","도전",["밖","떨림"]],["스카이다이빙 체험","도전",["밖","떨림"]],["마라톤 5km 완주","도전",["밖","떨림"]],["하루 휴대폰 없이 지내기","도전",["무료","혼자"]],["일주일 무지출 챌린지","도전",["무료"]],["새벽 5시에 일어나기","도전",["집","무료"]],["30일 매일 운동하기","도전",["무료"]],["한 달 동안 매일 일기 쓰기","도전",["집","무료"]],["머리 스타일 확 바꾸기","도전",["떨림"]],["피어싱 하기","도전",["떨림"]],["공모전에 작품 내보기","도전",["떨림"]],["블로그 글 100일 연속 쓰기","도전",["집","무료"]],["무대에서 발표하기","도전",["떨림"]],["찬물 샤워 해보기","도전",["집","무료","30분","떨림"]],["패러글라이딩 타기","도전",["밖","떨림"]],["스쿠버다이빙 체험","도전",["밖","떨림"]],["놀이공원 제일 무서운 기구 타기","도전",["밖","떨림","둘이"]],["혼자 노래방 가기","도전",["밖","혼자","떨림"]],["처음 해보는 운동 등록하기","도전",["밖","떨림"]],["하루 종일 존댓말로 나한테 말하기","도전",["무료"]],["중고거래로 물건 팔기","도전",["무료","떨림"]],["안 쓰는 이메일 정리하기","도전",["집","무료","30분"]],["사진 정리해서 앨범 만들기","취미",["집"]],["퍼즐 1000피스 맞추기","취미",["집"]],["식물 하나 키워보기","취미",["집"]],["테라리움 만들기","취미",["집"]],["레고 큰 세트 조립하기","취미",["집"]],["보드게임 새로 하나 사서 해보기","취미",["집","둘이"]],["영화 한 감독 작품 몰아보기","취미",["집"]],["고전 소설 한 권 완독","취미",["집"]],["팟캐스트 한 편 녹음해보기","취미",["집"]],["유튜브 영상 하나 만들어 올리기","취미",["집","떨림"]],["스케치북 한 권 채우기","취미",["집"]],["다이어리 꾸미기","취미",["집"]],["라디오에 사연 보내기","취미",["무료","떨림"]],["별자리 하나 찾아보기","취미",["밖","무료","30분"]],["새 장르 음악 앨범 통째로 듣기","취미",["집","무료"]],["낚시 해보기","취미",["밖"]],["자전거 타고 한강 달리기","취미",["밖"]],["스티커 직접 만들기","취미",["집"]],["향초 만들기","취미",["집"]],["나만의 플레이리스트 만들어 공유하기","취미",["집","무료","30분"]],["게임 하나 엔딩 보기","취미",["집"]],["만화책 시리즈 정주행","취미",["집"]],["드라마 첫 화부터 끝까지 정주행","취미",["집"]],["손글씨로 좋아하는 문장 필사","취미",["집","무료"]],["새벽 산책하며 사진 찍기","취미",["밖","무료","혼자"]]];
+
+// ---------------------------------------------------------------------------
+// Habits and 처음 100 (tabs of the 할 일 page). Same rules as the PC (src/lib/habits.ts).
+
+const TODO_VIEWS = ['tasks', 'habits', 'goals', 'firsts'];
+const TODO_VIEW_NAMES = { tasks: '할 일', habits: '습관', goals: '목표', firsts: '처음 100' };
+let habitSub = 'week';      // week | today | overall
+let habitGroup = 'all';
+let firstSub = 'done';      // done | todo
+const hLocal = new Map();   // `${id}|${day}` → count shown before the request is stored
+let hQueue = Promise.resolve();
+const MON_DOW = ['월', '화', '수', '목', '금', '토', '일'];
+
+function habitList() {
+  return healthList('habits', 'save_habit', 'delete_habit', snapshot).filter((h) => h.title);
+}
+function habitCounts() {
+  const m = new Map();
+  for (const [id, day, c] of snapshot?.habit_logs ?? []) m.set(`${id}|${day}`, c);
+  for (const r of pending()) if (r.kind === 'habit_count' && !r.error) m.set(`${r.payload.id}|${r.payload.day}`, r.payload.count);
+  for (const [k, c] of hLocal) m.set(k, c);
+  return m;
+}
+const hCount = (m, id, day) => m.get(`${id}|${day}`) ?? 0;
+const hTarget = (h) => Math.max(1, Number(h.target) || 1);
+const hDue = (h, day) => !(h.weekdays?.length) || h.weekdays.includes(parseYmd(day).getDay());
+const hDone = (m, h, day) => hCount(m, h.id, day) >= hTarget(h);
+const hColor = (h) => h.color ?? (snapshot?.todo_groups ?? []).find((g) => g.id === h.group_id)?.color ?? PALETTE[Math.abs(Number(String(h.id).replace(/\D/g, '')) || 0) % PALETTE.length];
+const mondayOf = (d) => addDays(d, -((parseYmd(d).getDay() + 6) % 7));
+function hDaysLabel(w = []) {
+  const s = [...w].sort();
+  if (!s.length || s.length === 7) return '매일';
+  if (s.join() === '1,2,3,4,5') return '평일';
+  if (s.join() === '0,6') return '주말';
+  return s.sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DOW[d]).join('');
+}
+function hStats(m, h, today) {
+  const c = new Date((h.created_at || 0) * 1000);
+  const first = [addDays(today, -370), ymd(c)].sort()[1];
+  let best = 0, run = 0, total = 0, due = 0, ok = 0;
+  for (let d = first; d <= today; d = addDays(d, 1)) {
+    const done = hDone(m, h, d);
+    if (done) total++;
+    if (!hDue(h, d) || (d === today && !done)) continue;
+    due++;
+    if (done) { ok++; run++; best = Math.max(best, run); } else run = 0;
+  }
+  const weeks = [];
+  const mon = mondayOf(today);
+  for (let w = 11; w >= 0; w--) {
+    const start = addDays(mon, -7 * w);
+    let dn = 0;
+    for (let i = 0; i < 7; i++) { const d = addDays(start, i); if (d <= today && d >= first && hDone(m, h, d)) dn++; }
+    weeks.push({ start, done: dn });
+  }
+  return { current: run, best, total, rate: due ? Math.round((ok / due) * 100) : 0, weeks };
+}
+
+function setHabitCount(h, day, count) {
+  if (typeof h.id !== 'number') { toast('PC 반영 후 기록 가능'); return; }
+  count = Math.max(0, Math.min(999, count));
+  const key = `${h.id}|${day}`;
+  hLocal.set(key, count);
+  render();
+  if (navigator.vibrate) navigator.vibrate(8);
+  const payload = { id: h.id, day, count };
+  hQueue = hQueue.then(async () => {
+    const w = inbox.find((r) => r.kind === 'habit_count' && !r.applied_at && r.payload.id === h.id && r.payload.day === day);
+    let ok = false;
+    if (w) {
+      const { data } = await sb.from('nora_inbox').update({ payload }).eq('id', w.id).is('applied_at', null).select();
+      if (data?.length) { w.payload = payload; ok = true; }
+    }
+    if (!ok) {
+      const { data, error } = await sb.from('nora_inbox').insert({ kind: 'habit_count', payload }).select().single();
+      if (error) toast('보내기 실패: ' + error.message); else inbox.push(data);
+    }
+    if (hLocal.get(key) === count) hLocal.delete(key);
+    render();
+  });
+}
+function tapHabit(h, day) {
+  if (day > todayStr()) return;
+  const m = habitCounts();
+  if (hTarget(h) > 1) openHabitDetail(h, day);
+  else setHabitCount(h, day, hCount(m, h.id, day) ? 0 : 1);
+}
+
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+function habitsHtml() {
+  const today = todayStr();
+  const m = habitCounts();
+  const all = habitList();
+  const groups = (snapshot?.todo_groups ?? []).filter((g) => all.some((h) => h.group_id === g.id));
+  if (habitGroup !== 'all' && !groups.some((g) => g.id === habitGroup)) habitGroup = 'all';
+  const shown = all.filter((h) => habitGroup === 'all' || h.group_id === habitGroup);
+  const active = shown.filter((h) => h.active !== false);
+  let html = `<div class="hsub">${[['week', '주간'], ['today', '오늘'], ['overall', '전체']].map(([k, n]) => `<button data-hsub="${k}" class="${habitSub === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  if (groups.length) html += `<div class="hchips"><button data-hgroup="all" class="${habitGroup === 'all' ? 'on' : ''}">전체</button>${groups.map((g) => `<button data-hgroup="${g.id}" class="${habitGroup === g.id ? 'on' : ''}"><i style="background:${hex(g.color)}"></i>${esc(g.name)}</button>`).join('')}</div>`;
+  if (!snapshot?.habits) return html + `<div class="empty">PC 앱 업데이트 후 표시</div>`;
+  if (!shown.length) return html + `<div class="empty">습관 없음 · + 로 추가</div>`;
+  const wait = (h) => (h.pending ? '<span class="wait" title="PC 반영 대기"></span>' : '');
+
+  if (habitSub === 'week') {
+    const mon = mondayOf(today);
+    for (const h of shown) {
+      const cells = Array.from({ length: 7 }, (_, i) => {
+        const d = addDays(mon, i);
+        const n = hCount(m, h.id, d), f = Math.min(1, n / hTarget(h));
+        const cls = [f >= 1 ? 'full' : '', hDue(h, d) ? '' : 'off', d > today ? 'future' : '', d === today ? 'now' : ''].join(' ');
+        return `<button class="stamp ${cls}" data-hstamp="${h.id}" data-day="${d}" style="--f:${f}" ${d > today ? 'disabled' : ''}><small>${MON_DOW[i]}</small><span>${f >= 1 ? CHECK_SVG : hTarget(h) > 1 && n ? n : ''}</span></button>`;
+      }).join('');
+      html += `<div class="hcard ${h.active === false ? 'paused' : ''}" style="--hc:${hex(hColor(h))}"><div class="hhead" data-hopen="${h.id}"><b>${esc(h.title)}</b>${wait(h)}<small>${hDaysLabel(h.weekdays)}${hTarget(h) > 1 ? ` · ${hTarget(h)}${h.unit ? esc(h.unit) : '회'}` : ''}</small></div><div class="hweek">${cells}</div></div>`;
+    }
+  } else if (habitSub === 'today') {
+    const due = active.filter((h) => hDue(h, today));
+    const done = due.filter((h) => hDone(m, h, today)).length;
+    html += `<div class="hprog"><i style="width:${due.length ? (done / due.length) * 100 : 0}%"></i></div><div class="hprog-t">${done}/${due.length} 완료</div>`;
+    for (const h of due) {
+      const n = hCount(m, h.id, today), ok = n >= hTarget(h);
+      const right = hTarget(h) > 1
+        ? `<span class="hcnt"><b>${n}</b> / ${hTarget(h)}${h.unit ? ' ' + esc(h.unit) : ''}</span>`
+        : `<span class="hbox ${ok ? 'on' : ''}">${ok ? CHECK_SVG : ''}</span>`;
+      html += `<button class="hrow ${ok ? 'done' : ''}" data-htap="${h.id}" style="--hc:${hex(hColor(h))}"><span class="t">${esc(h.title)}${wait(h)}</span>${right}</button>`;
+    }
+    const rest = active.filter((h) => !hDue(h, today));
+    if (rest.length) html += `<div class="hrest">쉬는 날 · ${rest.map((h) => esc(h.title)).join(', ')}</div>`;
+  } else {
+    const start = addDays(mondayOf(today), -25 * 7);
+    for (const h of shown) {
+      let grid = '';
+      for (let w = 0; w < 26; w++) {
+        grid += '<span class="hcol">';
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(start, w * 7 + i);
+          grid += `<i class="${d > today ? 'future' : ''}" style="--f:${d > today ? 0 : Math.min(1, hCount(m, h.id, d) / hTarget(h))}"></i>`;
+        }
+        grid += '</span>';
+      }
+      const ok = hDone(m, h, today);
+      html += `<div class="hcard over" style="--hc:${hex(hColor(h))}"><div class="hhead"><b data-hopen="${h.id}">${esc(h.title)}</b>${wait(h)}<small>${hStats(m, h, today).total}일</small>${hDue(h, today) && h.active !== false ? `<button class="hbox ${ok ? 'on' : ''}" data-htap="${h.id}">${ok ? CHECK_SVG : ''}</button>` : ''}</div><div class="hheat">${grid}</div></div>`;
+    }
+  }
+  return html;
+}
+
+// ---- second sheet (habits and 처음 100)
+function openSheet2(html) {
+  $('#sheet2-body').innerHTML = html;
+  $('#scrim2').hidden = false;
+  $('#sheet2').hidden = false;
+  requestAnimationFrame(() => { $('#scrim2').classList.add('open'); $('#sheet2').classList.add('open'); });
+}
+function closeSheet2() {
+  $('#scrim2').classList.remove('open');
+  $('#sheet2').classList.remove('open');
+  setTimeout(() => { $('#scrim2').hidden = true; $('#sheet2').hidden = true; }, 250);
+  sheet2 = null;
+}
+let sheet2 = null;   // what the second sheet shows: { type, ... }
+
+function openHabitDetail(h, day = todayStr()) {
+  sheet2 = { type: 'habit', id: h.id, day };
+  openSheet2('');
+  drawHabitDetail();
+}
+function drawHabitDetail() {
+  if (sheet2?.type !== 'habit') return;
+  const h = habitList().find((x) => x.id === sheet2.id);
+  if (!h) return closeSheet2();
+  const m = habitCounts();
+  const today = todayStr();
+  const day = sheet2.day;
+  const n = hCount(m, h.id, day);
+  const s = hStats(m, h, today);
+  const max = Math.max(7, ...s.weeks.map((w) => w.done));
+  const dayText = day === today ? '오늘' : `${parseYmd(day).getMonth() + 1}/${parseYmd(day).getDate()}`;
+  const counter = hTarget(h) > 1
+    ? `<p class="hsheet-sub">${dayText} · ${n} / ${hTarget(h)}${h.unit ? ' ' + esc(h.unit) : ''}</p>
+       <div class="hcounter"><button data-hstep="-1" ${n ? '' : 'disabled'}>−</button><div class="hring" style="--f:${Math.min(1, n / hTarget(h))}"><b>${n}</b></div><button data-hstep="1">+</button></div>
+       <button class="hcomplete" data-hcomplete>${CHECK_SVG} 완료</button>`
+    : `<p class="hsheet-sub">${hDaysLabel(h.weekdays)}</p>`;
+  $('#sheet2-body').innerHTML = `<div class="grab"></div>
+    <div class="hsheet" style="--hc:${hex(hColor(h))}">
+      <div class="hsheet-h"><b>${esc(h.title)}</b><button class="linkbtn" data-hedit>수정</button></div>
+      ${counter}
+      <div class="htiles"><div><b>${s.current}</b><span>현재 연속</span></div><div><b>${s.best}</b><span>최고 연속</span></div><div><b>${s.total}</b><span>해낸 날</span></div><div><b>${s.rate}<small>%</small></b><span>달성률</span></div></div>
+      <h4>주별 완료</h4>
+      <div class="hbars">${s.weeks.map((w, i) => `<span><i style="height:${(w.done / max) * 100}%"></i><small>${i % 3 === 2 || i === 11 ? `${parseYmd(w.start).getMonth() + 1}/${parseYmd(w.start).getDate()}` : ''}</small></span>`).join('')}</div>
+    </div>`;
+}
+
+function openHabitEdit(h = null) {
+  const groups = snapshot?.todo_groups ?? [];
+  const e = h ? { ...h, weekdays: [...(h.weekdays ?? [])] } : { id: 0, title: '', group_id: null, weekdays: [], active: true, color: PALETTE[habitList().length % PALETTE.length], target: 1, unit: '' };
+  sheet2 = { type: 'habit-edit', h: e };
+  openSheet2(`<div class="grab"></div><div class="sheet-title">${h ? '습관 수정' : '새 습관'}</div>
+    <form id="f-habit">
+      <div class="field"><input class="input title" name="title" placeholder="습관 (예: 물 마시기)" value="${esc(e.title)}" required /></div>
+      <div class="field"><label>색</label><div class="colors" id="h-colors">${PALETTE.map((c) => `<button type="button" data-hcolor="${c}" class="${e.color === c ? 'on' : ''}" style="background:${hex(c)}"></button>`).join('')}</div></div>
+      <div class="field"><label>요일</label><div class="hdays" id="h-days"></div></div>
+      <div class="row2">
+        <div class="field"><label>하루 목표</label><input class="input" type="number" name="target" min="1" max="99" inputmode="numeric" value="${hTarget(e)}" /></div>
+        <div class="field"><label>단위</label><input class="input" name="unit" placeholder="잔" value="${esc(e.unit ?? '')}" /></div>
+      </div>
+      <div class="field"><label>묶음</label><select class="input" name="group_id"><option value="">그룹 없음</option>${groups.map((g) => `<option value="${g.id}" ${g.id === e.group_id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></div>
+      ${h ? `<label class="toggle">사용 중<input type="checkbox" class="switch" name="active" ${e.active !== false ? 'checked' : ''} /></label>` : ''}
+      <button class="btn" type="submit">${h ? '저장' : '습관 추가'}</button>
+      ${h ? '<button class="btn danger" type="button" data-hdelete>삭제</button>' : ''}
+    </form>`);
+  drawHabitDays();
+}
+function drawHabitDays() {
+  const e = sheet2?.h;
+  if (!e) return;
+  const on = (d) => !e.weekdays.length || e.weekdays.includes(d);
+  $('#h-days').innerHTML = `<button type="button" data-hday="all" class="${!e.weekdays.length ? 'on' : ''}">매일</button>` + [1, 2, 3, 4, 5, 6, 0].map((d) => `<button type="button" data-hday="${d}" class="${on(d) ? 'on' : ''}">${DOW[d]}</button>`).join('');
+}
+
+// ---- 처음 100
+function firstList() {
+  return healthList('firsts', 'save_first', 'delete_first', snapshot).map((f) => ({ note: '', category: '', ...f }));
+}
+const photoUrls = new Map();   // storage key → signed URL ('' while asking)
+async function needPhotos(keys) {
+  const miss = [...new Set(keys.filter((k) => k && !photoUrls.has(k)))];
+  if (!miss.length) return;
+  miss.forEach((k) => photoUrls.set(k, ''));
+  const { data, error } = await sb.storage.from('firsts').createSignedUrls(miss, 3600 * 6);
+  if (error) { miss.forEach((k) => photoUrls.delete(k)); return; }
+  for (const d of data ?? []) if (d.signedUrl) photoUrls.set(d.path, d.signedUrl);
+  if (tab === 'todos' && todoView === 'firsts') render();
+  if (sheet2?.type === 'first') drawFirstPhoto();
+}
+const FIELDS_KO = ['음식', '장소', '배움', '사람', '도전', '취미'];
+const CONDS_KO = [['집', '집에서'], ['무료', '돈 안 드는'], ['30분', '30분 안에'], ['혼자', '혼자'], ['둘이', '둘이서'], ['밖', '밖에서'], ['떨림', '조금 떨리는']];
+
+function firstsHtml() {
+  if (!snapshot?.firsts) return `<div class="empty">PC 앱 업데이트 후 표시</div>`;
+  const year = todayStr().slice(0, 4);
+  const list = firstList();
+  const done = list.filter((f) => f.done && (f.done_on ?? '').startsWith(year)).sort((a, b) => (a.done_on ?? '').localeCompare(b.done_on ?? ''));
+  const todo = list.filter((f) => !f.done);
+  needPhotos(done.map((f) => f.photo_key));
+  let html = `<div class="hsub"><button data-fsub="done" class="${firstSub === 'done' ? 'on' : ''}">해본 것 <small>${done.length}/100</small></button><button data-fsub="todo" class="${firstSub === 'todo' ? 'on' : ''}">해볼 것 <small>${todo.length}</small></button></div>`;
+  const wait = (f) => (f.pending ? '<span class="wait" title="PC 반영 대기"></span>' : '');
+  if (firstSub === 'done') {
+    html += '<div class="fgrid">';
+    for (let i = 0; i < 100; i++) {
+      const f = done[i];
+      if (f) {
+        const url = f.photo_key && photoUrls.get(f.photo_key);
+        html += `<button class="fcell on ${url ? 'ph' : ''}" data-first="${f.id}">${url ? `<img src="${esc(url)}" alt="" loading="lazy">` : i + 1}</button>`;
+      } else if (i === done.length) html += `<button class="fcell next" data-fnew="done">+</button>`;
+      else html += '<span class="fcell"></span>';
+    }
+    html += `</div><div class="year-note">${year}</div>`;
+    if (done.length) html += `<div class="card flist">${[...done].reverse().map((f, k) => `<button class="frow" data-first="${f.id}"><span class="no">${done.length - k}</span><span class="t">${esc(f.title)}${wait(f)}${f.note ? `<small>${esc(f.note)}</small>` : ''}</span><span class="d">${(f.done_on ?? '').slice(5).replace('-', '.')}</span></button>`).join('')}</div>`;
+  } else {
+    html += `<div class="fbtns"><button data-fideas>추천</button><button data-fpick ${todo.length ? '' : 'disabled'}>하나 뽑기</button></div>`;
+    html += todo.length
+      ? `<div class="card flist">${todo.map((f) => `<div class="frow"><button class="check" data-fdid="${f.id}" aria-label="해봄" ${typeof f.id === 'number' || f.inboxId ? '' : 'disabled'}>${CHECK_SVG}</button><button class="t" data-first="${f.id}">${esc(f.title)}${wait(f)}${f.category ? `<small>${esc(f.category)}</small>` : ''}</button></div>`).join('')}</div>`
+      : `<div class="empty">해볼 것 없음 · 추천에서 골라 보기</div>`;
+  }
+  return html;
+}
+
+function openFirstEdit(f = null, markDone = false) {
+  const e = f ? { ...f } : { id: 0, title: '', note: '', category: '', done: firstSub === 'done', done_on: null, photo_key: null };
+  if (markDone) { e.done = true; e.done_on = e.done_on || todayStr(); }
+  if (e.done && !e.done_on) e.done_on = todayStr();
+  sheet2 = { type: 'first', f: e, newPhoto: null, removePhoto: false };
+  openSheet2(`<div class="grab"></div><div class="sheet-title">${f ? '수정' : '새로 적기'}</div>
+    <form id="f-first">
+      <div class="field"><input class="input title" name="title" placeholder="${e.done ? '처음 해본 일' : '해보고 싶은 일'}" value="${esc(e.title)}" required /></div>
+      <div class="hchips" id="fs-cats"></div>
+      <label class="toggle">해봄<input type="checkbox" class="switch" name="done" ${e.done ? 'checked' : ''} /></label>
+      <div id="fs-done-fields">
+        <div class="field"><label>날짜</label><input class="input" type="date" name="done_on" value="${e.done_on ?? todayStr()}" /></div>
+        <div class="field"><label>사진</label><div class="fphoto" id="fs-photo"></div><input type="file" accept="image/*" id="fs-file" hidden /></div>
+      </div>
+      <div class="field"><label>소감</label><textarea class="input" name="note" rows="2">${esc(e.note)}</textarea></div>
+      <button class="btn" type="submit">${f ? '저장' : '추가'}</button>
+      ${f ? '<button class="btn danger" type="button" data-fdelete>삭제</button>' : ''}
+    </form>`);
+  drawFirstCats();
+  drawFirstPhoto();
+  $('#fs-done-fields').hidden = !e.done;
+  if (e.photo_key) needPhotos([e.photo_key]);
+}
+function drawFirstCats() {
+  const e = sheet2?.f;
+  if (!e) return;
+  $('#fs-cats').innerHTML = [['', '없음'], ...FIELDS_KO.map((x) => [x, x])].map(([v, n]) => `<button type="button" data-fcat="${v}" class="${(e.category || '') === v ? 'on' : ''}">${n}</button>`).join('');
+}
+function drawFirstPhoto() {
+  const s = sheet2;
+  const box = $('#fs-photo');
+  if (!s || s.type !== 'first' || !box) return;
+  const url = s.newPhoto ? s.newPhoto.url : !s.removePhoto && s.f.photo_key ? photoUrls.get(s.f.photo_key) : null;
+  box.innerHTML = url
+    ? `<img src="${esc(url)}" alt=""><button type="button" class="linkbtn" data-fphoto-rm>사진 빼기</button>`
+    : !s.removePhoto && s.f.photo_key && !s.newPhoto ? '<span class="muted">불러오는 중…</span>' : '<button type="button" class="fadd" data-fphoto>+ 사진</button>';
+}
+/** A picked photo as a JPEG at most 1280px wide or tall. */
+async function shrinkPhoto(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85));
+}
+
+function openIdeas() {
+  sheet2 = { type: 'ideas', conds: [], fields: [], shown: null };
+  openSheet2(`<div class="grab"></div><div class="sheet-title">다음엔 뭘 처음 해볼까</div><div id="ideas-body"></div>`);
+  drawIdeas();
+}
+function drawIdeas() {
+  const s = sheet2;
+  if (s?.type !== 'ideas') return;
+  const chips = (list, key, sel) => list.map(([v, n]) => `<button type="button" data-${key}="${v}" class="${sel.includes(v) ? 'on' : ''}">${n}</button>`).join('');
+  let html = `<div class="field"><label>조건</label><div class="hchips">${chips(CONDS_KO, 'icond', s.conds)}</div></div>
+    <div class="field"><label>분야</label><div class="hchips">${chips(FIELDS_KO.map((x) => [x, x]), 'ifield', s.fields)}</div></div>
+    <button class="btn" type="button" data-ishuffle>추천받기</button>`;
+  if (s.shown) html += s.shown.length
+    ? `<div class="card flist ideas">${s.shown.map((i, k) => `<div class="frow"><span class="t">${esc(i[0])}<small>${esc(i[1])}</small></span><button class="linkbtn" data-iadd="${k}">+ 추가</button></div>`).join('')}</div>`
+    : '<div class="empty slim">맞는 추천 없음</div>';
+  $('#ideas-body').innerHTML = html;
+}
+function suggestIdeas(conds, fields) {
+  const norm = (x) => x.replace(/\s+/g, '').toLowerCase();
+  const have = new Set(firstList().map((f) => norm(f.title)));
+  const pool = FIRST_IDEAS.filter(([t, f, c]) => !have.has(norm(t)) && (!fields.length || fields.includes(f)) && conds.every((x) => c.includes(x)));
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  return pool.slice(0, 3);
+}
+
+// ---- events
+document.addEventListener('click', async (e) => {
+  const t = e.target;
+  if (!t.closest) return;
+  // 할 일 page
+  if (t.closest('#p-todos')) {
+    const hs = t.closest('[data-hsub]'); if (hs) { habitSub = hs.dataset.hsub; return renderTodos(); }
+    const hg = t.closest('[data-hgroup]'); if (hg) { habitGroup = hg.dataset.hgroup === 'all' ? 'all' : Number(hg.dataset.hgroup); return renderTodos(); }
+    const hl = habitList();
+    const byId = (v) => hl.find((h) => String(h.id) === v);
+    const st = t.closest('[data-hstamp]'); if (st) { const h = byId(st.dataset.hstamp); if (h) tapHabit(h, st.dataset.day); return; }
+    const ht = t.closest('[data-htap]'); if (ht) { const h = byId(ht.dataset.htap); if (h) tapHabit(h, todayStr()); return; }
+    const ho = t.closest('[data-hopen]'); if (ho) { const h = byId(ho.dataset.hopen); if (h) (typeof h.id === 'number' ? openHabitDetail(h) : openHabitEdit(h)); return; }
+    const fs = t.closest('[data-fsub]'); if (fs) { firstSub = fs.dataset.fsub; return renderTodos(); }
+    const fl = firstList();
+    const fb = (v) => fl.find((f) => String(f.id) === v);
+    const fo = t.closest('[data-first]'); if (fo) { const f = fb(fo.dataset.first); if (f) openFirstEdit(f); return; }
+    const fd = t.closest('[data-fdid]'); if (fd) { const f = fb(fd.dataset.fdid); if (f) openFirstEdit(f, true); return; }
+    if (t.closest('[data-fnew]')) return openFirstEdit(null);
+    if (t.closest('[data-fideas]')) return openIdeas();
+    if (t.closest('[data-fpick]')) {
+      const todo = fl.filter((f) => !f.done);
+      if (todo.length) toast(`오늘은 “${todo[Math.floor(Math.random() * todo.length)].title}”`);
+      return;
+    }
+  }
+  if (!t.closest('#sheet2')) return;
+  const s = sheet2;
+  // habit detail
+  const step = t.closest('[data-hstep]');
+  if (step && s?.type === 'habit') { const h = habitList().find((x) => x.id === s.id); if (h) setHabitCount(h, s.day, hCount(habitCounts(), h.id, s.day) + Number(step.dataset.hstep)); return drawHabitDetail(); }
+  if (t.closest('[data-hcomplete]') && s?.type === 'habit') { const h = habitList().find((x) => x.id === s.id); if (h) setHabitCount(h, s.day, Math.max(hCount(habitCounts(), h.id, s.day), hTarget(h))); return closeSheet2(); }
+  if (t.closest('[data-hedit]') && s?.type === 'habit') { const h = habitList().find((x) => x.id === s.id); if (h) openHabitEdit(h); return; }
+  // habit edit
+  const hc = t.closest('[data-hcolor]');
+  if (hc && s?.h) { s.h.color = Number(hc.dataset.hcolor); document.querySelectorAll('#h-colors button').forEach((b) => b.classList.toggle('on', b === hc)); return; }
+  const hd = t.closest('[data-hday]');
+  if (hd && s?.h) {
+    if (hd.dataset.hday === 'all') s.h.weekdays = [];
+    else {
+      const d = Number(hd.dataset.hday);
+      const cur = s.h.weekdays.length ? s.h.weekdays : [0, 1, 2, 3, 4, 5, 6];
+      const next = cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d];
+      s.h.weekdays = next.length === 7 || !next.length ? [] : next;
+    }
+    return drawHabitDays();
+  }
+  if (t.closest('[data-hdelete]') && s?.h) {
+    if (!confirm(`“${s.h.title}” 습관과 기록 삭제?`)) return;
+    const ok = s.h.inboxId ? await dropWaiting(s.h.inboxId) : await send('delete_habit', { id: s.h.id });
+    if (ok) { closeSheet2(); toast('삭제'); }
+    return;
+  }
+  // 처음 100 edit
+  const fc = t.closest('[data-fcat]'); if (fc && s?.f) { s.f.category = fc.dataset.fcat; return drawFirstCats(); }
+  if (t.closest('[data-fphoto]')) return $('#fs-file').click();
+  if (t.closest('[data-fphoto-rm]') && s?.f) { if (s.newPhoto) URL.revokeObjectURL(s.newPhoto.url); s.newPhoto = null; s.removePhoto = !!s.f.photo_key; return drawFirstPhoto(); }
+  if (t.closest('[data-fdelete]') && s?.f) {
+    if (!confirm(`“${s.f.title}” 삭제?`)) return;
+    const ok = s.f.inboxId ? await dropWaiting(s.f.inboxId) : await send('delete_first', { id: s.f.id });
+    if (ok) { closeSheet2(); toast('삭제'); }
+    return;
+  }
+  // ideas
+  const ic = t.closest('[data-icond]'); if (ic && s?.type === 'ideas') { const v = ic.dataset.icond; s.conds = s.conds.includes(v) ? s.conds.filter((x) => x !== v) : [...s.conds, v]; return drawIdeas(); }
+  const iff = t.closest('[data-ifield]'); if (iff && s?.type === 'ideas') { const v = iff.dataset.ifield; s.fields = s.fields.includes(v) ? s.fields.filter((x) => x !== v) : [...s.fields, v]; return drawIdeas(); }
+  if (t.closest('[data-ishuffle]') && s?.type === 'ideas') { s.shown = suggestIdeas(s.conds, s.fields); return drawIdeas(); }
+  const ia = t.closest('[data-iadd]');
+  if (ia && s?.type === 'ideas') {
+    const i = s.shown[Number(ia.dataset.iadd)];
+    if (await send('save_first', { id: 0, title: i[0], category: i[1], note: '', done: false, done_on: null })) {
+      s.shown = s.shown.filter((x) => x !== i);
+      toast('해볼 것에 추가');
+      drawIdeas();
+    }
+  }
+});
+
+document.addEventListener('change', async (e) => {
+  if (e.target.id === 'fs-file' && sheet2?.type === 'first') {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (sheet2.newPhoto) URL.revokeObjectURL(sheet2.newPhoto.url);
+    sheet2.newPhoto = { file, url: URL.createObjectURL(file) };
+    drawFirstPhoto();
+  }
+  if (e.target.name === 'done' && e.target.closest('#f-first')) $('#fs-done-fields').hidden = !e.target.checked;
+});
+
+document.addEventListener('submit', async (e) => {
+  const f = e.target;
+  if (f.id === 'f-habit') {
+    e.preventDefault();
+    const h = sheet2?.h;
+    if (!h) return;
+    const title = f.title.value.trim();
+    if (!title) return;
+    const payload = {
+      id: typeof h.id === 'number' ? h.id : 0, title, weekdays: h.weekdays, color: h.color,
+      target: Math.max(1, Math.min(99, Math.round(Number(f.target.value) || 1))), unit: f.unit.value.trim(),
+      group_id: f.group_id.value ? Number(f.group_id.value) : null, active: f.active ? f.active.checked : true,
+    };
+    const btn = f.querySelector('[type=submit]');
+    btn.disabled = true;
+    const ok = h.inboxId ? await editWaiting(h.inboxId, payload) : await send('save_habit', payload);
+    btn.disabled = false;
+    if (ok) { closeSheet2(); toast('보냄'); }
+  }
+  if (f.id === 'f-first') {
+    e.preventDefault();
+    const s = sheet2;
+    if (!s?.f) return;
+    const title = f.title.value.trim();
+    if (!title) return;
+    const done = f.done.checked;
+    const payload = { id: typeof s.f.id === 'number' ? s.f.id : 0, title, note: f.note.value.trim(), category: s.f.category || '', done, done_on: done ? f.done_on.value || todayStr() : null };
+    const btn = f.querySelector('[type=submit]');
+    btn.disabled = true;
+    try {
+      if (s.newPhoto && done) {
+        btn.textContent = '사진 올리는 중…';
+        const blob = await shrinkPhoto(s.newPhoto.file);
+        const key = `${user.id}/${crypto.randomUUID()}.jpg`;
+        const { error } = await sb.storage.from('firsts').upload(key, blob, { contentType: 'image/jpeg' });
+        if (error) throw error;
+        photoUrls.set(key, s.newPhoto.url);
+        payload.photo_key = key;
+      } else if (s.removePhoto) payload.photo_key = '';
+      else if (s.f.inboxId && s.f.photo_key) payload.photo_key = s.f.photo_key;
+      const ok = s.f.inboxId ? await editWaiting(s.f.inboxId, payload) : await send('save_first', payload);
+      if (ok) { closeSheet2(); toast('보냄'); }
+    } catch (err) {
+      toast('사진 올리기 실패: ' + (err.message ?? err));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+});
+$('#scrim2').onclick = closeSheet2;
 
 boot();
 </script>
