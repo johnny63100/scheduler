@@ -66,7 +66,7 @@ object HealthSync {
 
     /** Health Connect id → "lastModified|date" for records already sent; date → steps sent. */
     private fun sent(ctx: Context, key: String): JSONObject =
-        prefs(ctx).getString(key, null)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
+        runCatching { prefs(ctx).getString(key, null) }.getOrNull()?.let { runCatching { JSONObject(it) }.getOrNull() } ?: JSONObject()
 
     suspend fun run(ctx: Context, auto: Boolean): Result {
         if (!Store.hasSession(ctx)) return fail(ctx, auto, "Holmes 로그인 필요")
@@ -86,7 +86,7 @@ object HealthSync {
         val withCalories = have.contains(HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class))
 
         val out = ArrayList<Pair<String, JSONObject>>()
-        val sentRecords = sent(ctx, "sent")
+        val sentRecords = sent(ctx, "sent_records")
         val newMarks = HashMap<String, String>()
 
         // Workouts.
@@ -139,7 +139,7 @@ object HealthSync {
         }
 
         // Steps: Health Connect's own daily total (it drops counts recorded twice by phone and watch).
-        val sentSteps = sent(ctx, "steps")
+        val sentSteps = sent(ctx, "sent_steps")
         val days = client.aggregateGroupByPeriod(
             AggregateGroupByPeriodRequest(
                 metrics = setOf(StepsRecord.COUNT_TOTAL),
@@ -172,7 +172,7 @@ object HealthSync {
         val steps = JSONObject()
         for (k in sentSteps.keys()) if (k >= keepFrom) steps.put(k, sentSteps.optLong(k))
         for ((k, v) in newSteps) steps.put(k, v)
-        prefs(ctx).edit().putString("sent", marks.toString()).putString("steps", steps.toString()).apply()
+        prefs(ctx).edit().putString("sent_records", marks.toString()).putString("sent_steps", steps.toString()).apply()
         saveStatus(ctx, auto, sessions.size, foods.size, stepDays, out.size, null)
         return Result(true, if (out.isEmpty()) "새 기록 없음" else "${out.size}건 보냄")
     }
