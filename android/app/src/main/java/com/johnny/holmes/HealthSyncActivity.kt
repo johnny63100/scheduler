@@ -98,6 +98,9 @@ class HealthSyncActivity : ComponentActivity() {
                         have.contains(HealthSync.BACKGROUND) -> "허용됨"
                         else -> "미허용"
                     }
+                    if ((HealthSync.PERMISSIONS - have).isEmpty()) {
+                        lines += "Health Connect 안 최근 기록 · " + HealthSync.latest(ctx).joinToString(" · ") { (k, v) -> "$k ${v?.substring(5)?.replace('-', '/') ?: "없음"}" }
+                    }
                     perm.visibility = if (missing.isEmpty()) View.GONE else View.VISIBLE
                     sync.isEnabled = !busy
                 }

@@ -177,6 +177,23 @@ object HealthSync {
         return Result(true, if (out.isEmpty()) "새 기록 없음" else "${out.size}건 보냄")
     }
 
+    /** For checking what Health Connect holds: each type's latest record date in the last year (null = none). */
+    suspend fun latest(ctx: Context): List<Pair<String, String?>> {
+        val client = HealthConnectClient.getOrCreate(ctx)
+        val zone = ZoneId.systemDefault()
+        val range = TimeRangeFilter.between(Instant.now().minusSeconds(366L * 86_400), Instant.now())
+        suspend fun <T : androidx.health.connect.client.records.Record> last(type: KClass<T>, at: (T) -> Instant): String? =
+            runCatching {
+                client.readRecords(ReadRecordsRequest(type, range, ascendingOrder = false, pageSize = 1)).records.firstOrNull()
+                    ?.let { at(it).atZone(zone).toLocalDate().toString() }
+            }.getOrElse { "오류: ${it.javaClass.simpleName}" }
+        return listOf(
+            "운동" to last(ExerciseSessionRecord::class) { it.startTime },
+            "식단" to last(NutritionRecord::class) { it.startTime },
+            "걸음" to last(StepsRecord::class) { it.startTime },
+        )
+    }
+
     private fun fail(ctx: Context, auto: Boolean, msg: String, w: Int = 0, m: Int = 0, s: Int = 0): Result {
         saveStatus(ctx, auto, w, m, s, 0, msg)
         return Result(false, msg)
