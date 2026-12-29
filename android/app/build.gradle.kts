@@ -9,7 +9,7 @@ val keystore: String? = System.getenv("KEYSTORE_FILE")
 
 android {
     namespace = "com.johnny.holmes"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.johnny.holmes"
