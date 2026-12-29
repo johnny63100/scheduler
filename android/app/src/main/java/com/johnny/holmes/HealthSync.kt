@@ -24,7 +24,7 @@ import kotlin.reflect.KClass
  * Samsung Health → Health Connect → nora_inbox. Workouts and meals go as save_workout /
  * save_meal with their Health Connect id (the PC updates the row it made before, so nothing
  * comes in twice); steps go as one set_steps per day. Only what is new or changed since the
- * last sync is sent, but the last few days are always looked at again, because Samsung Health
+ * last sync is sent, but the last two weeks are always looked at again, because Samsung Health
  * can hand records to Health Connect late.
  */
 object HealthSync {
@@ -78,8 +78,8 @@ object HealthSync {
         }
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
-        val firstTime = prefs(ctx).getLong("at", 0L) == 0L
-        val from = today.minusDays(if (firstTime) 14 else 3)
+        // Two weeks every time: Samsung Health can be days late, and only changes are sent.
+        val from = today.minusDays(14)
         val start = from.atStartOfDay(zone).toInstant()
         val end = Instant.now()
         val range = TimeRangeFilter.between(start, end)

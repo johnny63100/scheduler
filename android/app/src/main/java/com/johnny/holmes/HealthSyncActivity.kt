@@ -55,7 +55,7 @@ class HealthSyncActivity : ComponentActivity() {
         col.addView(text(
             "삼성헬스 → 설정 → Health Connect에서 운동·영양·걸음 수 공유 켜기 필요\n" +
                 "앱이 닫혀 있을 때는 몇 시간마다 자동 동기화 (백그라운드 읽기 허용 시)\n" +
-                "최근 3일 다시 확인 · 같은 기록은 한 번만",
+                "최근 14일 다시 확인 · 같은 기록은 한 번만",
             12.5f, muted = true,
         ).also { it.setPadding(0, dp(20), 0, 0) })
         val scroll = ScrollView(this).apply { setBackgroundColor(getColor(R.color.page_bg)); addView(col) }
