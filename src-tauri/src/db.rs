@@ -78,7 +78,18 @@ CREATE TABLE IF NOT EXISTS routines (
     weekdays   TEXT    NOT NULL DEFAULT '[]',
     active     INTEGER NOT NULL DEFAULT 1,
     created_at INTEGER NOT NULL,
-    last_made  TEXT
+    last_made  TEXT,
+    color      INTEGER,
+    target     INTEGER NOT NULL DEFAULT 1,
+    unit       TEXT    NOT NULL DEFAULT '',
+    position   INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS habit_logs (
+    habit_id INTEGER NOT NULL REFERENCES routines(id) ON DELETE CASCADE,
+    day      TEXT    NOT NULL,
+    count    INTEGER NOT NULL,
+    PRIMARY KEY (habit_id, day)
 );
 
 CREATE TABLE IF NOT EXISTS memo_groups (
@@ -572,7 +583,7 @@ fn collect_strings(value: &serde_json::Value, out: &mut std::collections::HashSe
 }
 
 /// Brings databases created by older versions up to the current schema.
-fn migrate(conn: &Connection) -> DbResult<()> {
+pub(crate) fn migrate(conn: &Connection) -> DbResult<()> {
     let has_due_time = conn
         .prepare("SELECT 1 FROM pragma_table_info('todos') WHERE name = 'due_time'")?
         .exists([])?;
@@ -701,6 +712,22 @@ fn migrate(conn: &Connection) -> DbResult<()> {
         .exists([])?;
     if !has_todo_routine {
         conn.execute_batch("ALTER TABLE todos ADD COLUMN routine_id INTEGER REFERENCES routines(id) ON DELETE SET NULL")?;
+    }
+    // Routines became habits: a count per day instead of a todo copy each day. Ticked copies
+    // turn into the habit's record; the copies themselves leave the todo list.
+    let has_habit_target = conn.prepare("SELECT 1 FROM pragma_table_info('routines') WHERE name = 'target'")?.exists([])?;
+    if !has_habit_target {
+        conn.execute_batch(
+            "ALTER TABLE routines ADD COLUMN color INTEGER;
+             ALTER TABLE routines ADD COLUMN target INTEGER NOT NULL DEFAULT 1;
+             ALTER TABLE routines ADD COLUMN unit TEXT NOT NULL DEFAULT '';
+             ALTER TABLE routines ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+             UPDATE routines SET position = id;
+             INSERT OR IGNORE INTO habit_logs(habit_id, day, count)
+                 SELECT routine_id, due, 1 FROM todos
+                 WHERE routine_id IN (SELECT id FROM routines) AND done = 1 AND due IS NOT NULL;
+             DELETE FROM todos WHERE routine_id IS NOT NULL;",
+        )?;
     }
     // Goals and pins.
     let has_todo_kind = conn.prepare("SELECT 1 FROM pragma_table_info('todos') WHERE name = 'kind'")?.exists([])?;

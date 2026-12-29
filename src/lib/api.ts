@@ -116,9 +116,22 @@ export interface Routine {
   group_id: number | null;
   /** Days it repeats on, 0 = Sunday … 6 = Saturday; empty means every day. */
   weekdays: number[];
-  /** Paused routines are kept but not added. */
+  /** Paused habits are kept (with their record) but not shown for today. */
   active: boolean;
   created_at: number;
+  /** 0xRRGGBB, or null for the group's color. */
+  color: number | null;
+  /** Times a day that count as done. */
+  target: number;
+  /** What one time is called ("glasses"); empty for a plain tick. */
+  unit: string;
+  position: number;
+}
+
+export interface HabitLog {
+  habit_id: number;
+  day: DateStr;
+  count: number;
 }
 
 export interface BookmarkFolder {
@@ -456,6 +469,9 @@ export const api = {
   routines: () => invoke<Routine[]>('routines'),
   saveRoutine: (routine: Routine) => invoke<number>('save_routine', { routine }),
   deleteRoutine: (id: number) => invoke<void>('delete_routine', { id }),
+  reorderRoutines: (ids: number[]) => invoke<void>('reorder_routines', { ids }),
+  habitLogs: (from: DateStr, to: DateStr) => invoke<HabitLog[]>('habit_logs', { from, to }),
+  setHabitCount: (id: number, day: DateStr, count: number) => invoke<void>('set_habit_count', { id, day, count }),
   addTodo: (groupId: number | null, parentId: number | null, title: string, due: DateStr | null = null, dueTime: string | null = null) =>
     invoke<number>('add_todo', { groupId, parentId, title, due, dueTime }),
   /** Every food logged so far with its latest calories, most logged first. */

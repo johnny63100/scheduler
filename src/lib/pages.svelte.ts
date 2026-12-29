@@ -2,7 +2,7 @@
 // Turning a page off only hides it from the sidebar; its data stays in the database.
 import type { Component } from 'svelte';
 import {
-  Activity, AlarmClock, Sparkle, Bookmark, BookHeart, BookOpenText, Brush, CalendarDays, ChartColumn, Dices, House, ListTodo, NotebookPen, Salad, StickyNote, Target, Timer, Wallet,
+  Activity, AlarmClock, Repeat, Sparkle, Bookmark, BookHeart, BookOpenText, Brush, CalendarDays, ChartColumn, Dices, House, ListTodo, NotebookPen, Salad, StickyNote, Target, Timer, Wallet,
 } from '@lucide/svelte';
 import { api } from './api';
 import type { Key } from './i18n.svelte';
@@ -15,6 +15,7 @@ export const PAGES: { id: NavPage; label: Key; icon: Component<{ size?: number }
   { id: 'calendar', label: 'nav.calendar', icon: CalendarDays },
   { id: 'ddays', label: 'nav.ddays', icon: Target },
   { id: 'todos', label: 'nav.todos', icon: ListTodo },
+  { id: 'habits', label: 'nav.habits', icon: Repeat },
   { id: 'firsts', label: 'nav.firsts', icon: Sparkle },
   { id: 'pomodoro', label: 'nav.pomodoro', icon: Timer },
   { id: 'timer', label: 'nav.timer', icon: AlarmClock },
@@ -55,8 +56,13 @@ export async function initPages() {
     const saved = JSON.parse((await api.getSetting(SETTING).catch(() => null)) ?? 'null');
     if (saved && Array.isArray(saved.order)) {
       const order = [...new Set((saved.order as unknown[]).filter(known))];
-      // Pages added in a later version go after the user's own order.
-      pagePrefs.order = [...order, ...DEFAULT_ORDER.filter((id) => !order.includes(id))];
+      // Pages added in a later version go right after the page before them in the default order.
+      for (const id of DEFAULT_ORDER) {
+        if (order.includes(id)) continue;
+        const before = DEFAULT_ORDER.slice(0, DEFAULT_ORDER.indexOf(id)).reverse().find((x) => order.includes(x));
+        order.splice(before ? order.indexOf(before) + 1 : order.length, 0, id);
+      }
+      pagePrefs.order = order;
       pagePrefs.hidden = Array.isArray(saved.hidden) ? (saved.hidden as unknown[]).filter(known) : [];
     }
   } catch {

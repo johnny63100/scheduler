@@ -2,7 +2,6 @@
   import Select from '../components/Select.svelte';
   import { CalendarRange, FolderPlus, Inbox, Layers, PartyPopper, Pencil, Plus, Repeat, Sparkles, Sun, Target } from '@lucide/svelte';
   import GoalsPanel from '../components/GoalsPanel.svelte';
-  import RoutineManager from '../components/RoutineManager.svelte';
   import TodoItem from './TodoItem.svelte';
   import Modal from '../components/Modal.svelte';
   import ColorPicker from '../components/ColorPicker.svelte';
@@ -14,10 +13,10 @@
   import { api, type Todo, type TodoGroup } from '../lib/api';
   import { PALETTE, hex } from '../lib/colors';
   import { addDays, today } from '../lib/dates';
-  import { data, load, mutate } from '../lib/state.svelte';
+  import { data, load, mutate, ui } from '../lib/state.svelte';
   import { t } from '../lib/i18n.svelte';
 
-  type Filter = 'all' | 'today' | 'upcoming' | 'goals' | 'ungrouped' | 'routines' | number;
+  type Filter = 'all' | 'today' | 'upcoming' | 'goals' | 'ungrouped' | number;
   let filter = $state<Filter>('today');
   let showDone = $state(true);
   let everything = $state<Todo[]>([]);
@@ -48,7 +47,7 @@
   });
   const flat = (f: Filter) => f === 'today' || f === 'upcoming';
   const matches = (t: Todo, f: Filter) =>
-    f === 'all' || f === 'routines' || f === 'goals'
+    f === 'all' || f === 'goals'
       ? true
       : f === 'today'
         ? !!t.due && t.due <= todayStr && !t.done
@@ -78,9 +77,7 @@
             ? t('todo.goals')
             : filter === 'ungrouped'
           ? t('todo.ungrouped')
-          : filter === 'routines'
-            ? t('routine.title')
-            : (groupMap.get(filter)?.name ?? ''),
+          : (groupMap.get(filter)?.name ?? ''),
   );
 
   /** Group that new and pasted todos go into for the current view. */
@@ -164,8 +161,8 @@
       <button class="group" class:active={filter === 'ungrouped'} onclick={() => (filter = 'ungrouped')}>
         <Inbox size={17} /> <span>{t('todo.ungrouped')}</span> <span class="count">{openCount('ungrouped')}</span>
       </button>
-      <button class="group" class:active={filter === 'routines'} onclick={() => (filter = 'routines')}>
-        <Repeat size={17} /> <span>{t('routine.title')}</span>
+      <button class="group" onclick={() => (ui.page = 'habits')}>
+        <Repeat size={17} /> <span>{t('nav.habits')}</span>
       </button>
     </div>
 
@@ -199,9 +196,7 @@
   </aside>
 
   <section class="main">
-    {#if filter === 'routines'}
-      <RoutineManager {groups} />
-    {:else if filter === 'goals'}
+    {#if filter === 'goals'}
       <div class="head"><h2 class="heading">{heading}</h2><span class="spacer"></span>
         <label class="row show-done"><input type="checkbox" class="switch" bind:checked={showDone} /> {t('todo.showCompleted')}</label></div>
       <GoalsPanel all={everything} groups={groupMap} {showDone} onedit={(x) => (editing = { ...x })} />

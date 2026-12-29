@@ -9,7 +9,7 @@ let firstsMock: import('./firsts').First[] = [
 ];
 // Supports `?page=todos&theme=dark` to open a specific page.
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
-import type { Routine, Activity, Bookmark, BookmarkFolder, CalEvent, DDay, Commission, CommissionClient, DiaryEntry, Expense, Installment, Meal, Memo, MemoGroup, Workout, PomodoroSession, Tag, Todo, TodoGroup, TrpgEntry, Book } from './api';
+import type { Routine, HabitLog, Activity, Bookmark, BookmarkFolder, CalEvent, DDay, Commission, CommissionClient, DiaryEntry, Expense, Installment, Meal, Memo, MemoGroup, Workout, PomodoroSession, Tag, Todo, TodoGroup, TrpgEntry, Book } from './api';
 import { addDays, addMinutes, addMonths, dayStartTs, diffDays, eventSpan, parseYmd, timeOf, today, toDateTime } from './dates';
 
 /** Mirrors src-tauri/src/recurrence.rs (dev preview only). */
@@ -88,21 +88,21 @@ export function installMock() {
     id, title, group_id: group, parent_id: parent, notes: id === 1 ? 'Ship before Friday' : '', done, due, due_time: id === 1 ? '18:00' : null,
     created_at: now - (id % 5) * 86_400, completed_at: done ? now - (id % 3) * 86_400 : null,
   });
-  const routines: (Routine & { last_made?: string })[] = [
-    { id: 9000, title: '아침에 물 한 잔 마시기', group_id: null, weekdays: [], active: true, created_at: now - 86_400 * 10 },
-    { id: 9001, title: '스트레칭 10분', group_id: 2, weekdays: [1, 3, 5], active: true, created_at: now - 86_400 * 5 },
+  const routines: Routine[] = [
+    { id: 9000, title: '물 마시기', group_id: 2, weekdays: [], active: true, created_at: now - 86_400 * 60, color: 0xbfe3ee, target: 8, unit: '잔', position: 0 },
+    { id: 9001, title: '스트레칭 10분', group_id: 2, weekdays: [1, 3, 5], active: true, created_at: now - 86_400 * 40, color: 0xc4e3cc, target: 1, unit: '', position: 1 },
+    { id: 9002, title: '일기 쓰기', group_id: null, weekdays: [], active: true, created_at: now - 86_400 * 90, color: 0xf8d6c0, target: 1, unit: '', position: 2 },
+    { id: 9003, title: '영어 단어', group_id: 1, weekdays: [1, 2, 3, 4, 5], active: true, created_at: now - 86_400 * 30, color: null, target: 1, unit: '', position: 3 },
   ];
-  /** Same rules as routines.rs: today's copies, once a day; unticked old copies are cleared. */
-  const materialize = () => {
-    const day = today();
-    const wd = parseYmd(day).getDay();
-    for (let i = todos.length - 1; i >= 0; i--) if (todos[i].routine_id && !todos[i].done && todos[i].due! < day) todos.splice(i, 1);
+  const habitLogs: HabitLog[] = [];
+  for (let k = 1; k < 120; k++) {
+    const day = addDays(t, -k);
     for (const r of routines) {
-      if (!r.active || (r.weekdays.length && !r.weekdays.includes(wd)) || (r.last_made ?? '') >= day) continue;
-      todos.push({ ...todo(nextId++, r.title, r.group_id, null, false, day), routine_id: r.id });
-      r.last_made = day;
+      const seed = (k * 7 + r.id) % 10;
+      if (seed < 6) habitLogs.push({ habit_id: r.id, day, count: r.target > 1 ? Math.min(r.target, 3 + seed) : 1 });
     }
-  };
+  }
+  habitLogs.push({ habit_id: 9000, day: t, count: 3 });
   const todos: Todo[] = [
     todo(1, 'Ship v1.0', 1, null, false, addDays(t, 2)),
     todo(2, 'Fix calendar bugs', 1, 1, true),
@@ -327,15 +327,23 @@ export function installMock() {
       case 'add_todo_group': groups.push({ id: nextId, name: a.name, color: a.color }); return nextId++;
       case 'update_todo_group': Object.assign(groups.find((g) => g.id === a.group.id)!, a.group); return null;
       case 'delete_todo_group': groups.splice(groups.findIndex((g) => g.id === a.id), 1); todos.forEach((x) => x.group_id === a.id && (x.group_id = null)); return null;
-      case 'todos': materialize(); return todos;
+      case 'todos': return todos;
       case 'routines': return routines;
       case 'save_routine': {
         const r = a.routine as Routine;
-        if (r.id) { Object.assign(routines.find((x) => x.id === r.id)!, r); todos.forEach((x) => x.routine_id === r.id && !x.done && Object.assign(x, { title: r.title, group_id: r.group_id })); return r.id; }
-        routines.push({ ...r, id: nextId, created_at: now }); return nextId++;
+        if (r.id) { Object.assign(routines.find((x) => x.id === r.id)!, r); return r.id; }
+        routines.push({ ...r, id: nextId, created_at: now, position: routines.length }); return nextId++;
+      }
+      case 'reorder_routines': (a.ids as number[]).forEach((id, i) => { const r = routines.find((x) => x.id === id); if (r) r.position = i; }); routines.sort((x, y) => x.position - y.position); return null;
+      case 'habit_logs': return habitLogs.filter((l) => l.day >= a.from && l.day <= a.to);
+      case 'set_habit_count': {
+        const i = habitLogs.findIndex((l) => l.habit_id === a.id && l.day === a.day);
+        if (i >= 0) habitLogs.splice(i, 1);
+        if (a.count > 0) habitLogs.push({ habit_id: a.id, day: a.day, count: a.count });
+        return null;
       }
       case 'delete_routine': {
-        for (let i = todos.length - 1; i >= 0; i--) if (todos[i].routine_id === a.id && !todos[i].done) todos.splice(i, 1);
+        for (let i = habitLogs.length - 1; i >= 0; i--) if (habitLogs[i].habit_id === a.id) habitLogs.splice(i, 1);
         routines.splice(routines.findIndex((x) => x.id === a.id), 1); return null;
       }
       case 'add_todo': todos.push({ ...todo(nextId, a.title, a.groupId, a.parentId, false, a.due), due_time: a.due ? a.dueTime : null }); return nextId++;

@@ -342,11 +342,7 @@ pub fn delete_todo_group(state: State<AppState>, id: i64) -> CmdResult<()> {
 
 #[tauri::command]
 pub fn todos(state: State<AppState>) -> CmdResult<Vec<Todo>> {
-    // Today's routines are added the first time todos are read each day.
-    with_db(&state, |db| {
-        db.materialize_routines(chrono::Local::now().date_naive())?;
-        db.todos()
-    })
+    with_db(&state, |db| db.todos())
 }
 
 #[tauri::command]
@@ -366,6 +362,21 @@ pub fn save_routine(state: State<AppState>, routine: Routine) -> CmdResult<i64> 
 #[tauri::command]
 pub fn delete_routine(state: State<AppState>, id: i64) -> CmdResult<()> {
     with_db(&state, |db| db.delete_routine(id))
+}
+
+#[tauri::command]
+pub fn reorder_routines(state: State<AppState>, ids: Vec<i64>) -> CmdResult<()> {
+    with_db(&state, |db| db.reorder_routines(&ids))
+}
+
+#[tauri::command]
+pub fn habit_logs(state: State<AppState>, from: NaiveDate, to: NaiveDate) -> CmdResult<Vec<crate::routines::HabitLog>> {
+    with_db(&state, |db| db.habit_logs(from, to))
+}
+
+#[tauri::command]
+pub fn set_habit_count(state: State<AppState>, id: i64, day: NaiveDate, count: i64) -> CmdResult<()> {
+    with_db(&state, |db| db.set_habit_count(id, day, count))
 }
 
 #[tauri::command]

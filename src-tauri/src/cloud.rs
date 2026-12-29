@@ -41,6 +41,8 @@ const DAYS_BACK: i64 = 62;
 const DAYS_AHEAD: i64 = 185;
 /// Meals and workouts in the snapshot: this many days around today.
 const HEALTH_DAYS: i64 = 14;
+/// How far back habit counts go to the phone (its "whole record" view shows a year).
+const HABIT_DAYS: i64 = 371;
 /// Finished todos stay visible on the phone for this many days.
 const DONE_KEEP_DAYS: i64 = 3;
 const DEFAULT_COLOR: u32 = 0xc3c8f4;
@@ -384,8 +386,6 @@ fn snapshot(db: &Db) -> db::DbResult<Value> {
             })
         })
         .collect();
-    // Today's routine copies are made the first time todos are read each day.
-    db.materialize_routines(today)?;
     let recent = db::now_ts() - DONE_KEEP_DAYS * 86_400;
     let all = db.todos()?;
     // Goals and pins (and a goal's steps) always go along, finished or not.
@@ -408,15 +408,22 @@ fn snapshot(db: &Db) -> db::DbResult<Value> {
                 "due": t.due,
                 "due_time": t.due_time,
                 "kind": t.kind,
-                "routine_id": t.routine_id,
             })
         })
         .collect();
-    let routines: Vec<Value> = db
+    let habits: Vec<Value> = db
         .routines()?
         .into_iter()
-        .filter(|r| r.active)
-        .map(|r| json!({ "id": r.id, "title": r.title, "weekdays": r.weekdays }))
+        .map(|r| json!({
+            "id": r.id, "title": r.title, "group_id": r.group_id, "weekdays": r.weekdays, "active": r.active,
+            "color": r.color, "target": r.target, "unit": r.unit, "created_at": r.created_at,
+        }))
+        .collect();
+    // A year of habit counts, for the week, today and the whole-record views.
+    let habit_logs: Vec<Value> = db
+        .habit_logs(today - chrono::Duration::days(HABIT_DAYS), today)?
+        .into_iter()
+        .map(|l| json!([l.habit_id, l.day, l.count]))
         .collect();
     let groups: Vec<Value> = db
         .todo_groups()?
@@ -488,11 +495,19 @@ fn snapshot(db: &Db) -> db::DbResult<Value> {
         "tags": db.tags()?,
         "todo_groups": groups,
         "todos": todos,
-        "routines": routines,
+        "habits": habits,
+        "habit_logs": habit_logs,
     }))
 }
 
 // ---- inbox ------------------------------------------------------------------
+
+#[derive(Deserialize)]
+struct HabitCount {
+    id: i64,
+    day: NaiveDate,
+    count: i64,
+}
 
 #[derive(Deserialize)]
 struct InboxItem {
@@ -754,6 +769,27 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
                 _ => Ok(()),
             }
         }
+        "habit_count" => {
+            let n: HabitCount = parse(&item.payload)?;
+            db.set_habit_count(n.id, n.day, n.count).map_err(|e| e.to_string())
+        }
+        "save_habit" => {
+            let r: crate::routines::Routine = parse(&item.payload)?;
+            let title = r.title.trim().to_owned();
+            if title.is_empty() {
+                return Err("제목 없음".into());
+            }
+            let group = r.group_id.filter(|g| db.todo_groups().map(|gs| gs.iter().any(|x| x.id == *g)).unwrap_or(false));
+            // Edits keep the PC's order and created time; a habit deleted meanwhile isn't brought back.
+            if r.id != 0 && !db.routines().map_err(|e| e.to_string())?.iter().any(|x| x.id == r.id) {
+                return Err("없는 습관".into());
+            }
+            db.save_routine(&crate::routines::Routine { title, group_id: group, ..r }).map(|_| ()).map_err(|e| e.to_string())
+        }
+        "delete_habit" => {
+            let r: ById = parse(&item.payload)?;
+            db.delete_routine(r.id).map_err(|e| e.to_string())
+        }
         "delete_todo" => {
             let r: ById = parse(&item.payload)?;
             db.delete_todo(r.id).map_err(|e| e.to_string())
@@ -942,6 +978,22 @@ mod tests {
         assert_eq!(snapshot(&db).unwrap()["firsts"][0]["title"], "미역국");
         apply(&db, &item("delete_first", json!({ "id": f.id }))).unwrap();
         assert!(db.firsts().unwrap().is_empty());
+    }
+
+    #[test]
+    fn phone_habits() {
+        let db = temp_db();
+        apply(&db, &item("save_habit", json!({ "id": 0, "title": "물", "target": 8, "unit": "잔", "color": 0xbfe3ee }))).unwrap();
+        let h = db.routines().unwrap().remove(0);
+        assert_eq!((h.target, h.color), (8, Some(0xbfe3ee)));
+        apply(&db, &item("habit_count", json!({ "id": h.id, "day": "2027-01-03", "count": 3 }))).unwrap();
+        apply(&db, &item("save_habit", json!({ "id": h.id, "title": "물 마시기", "target": 8, "weekdays": [1, 3] }))).unwrap();
+        assert!(apply(&db, &item("save_habit", json!({ "id": 999, "title": "x" }))).is_err());
+        let snap = snapshot(&db).unwrap();
+        assert_eq!(snap["habits"][0]["title"], "물 마시기");
+        assert_eq!(snap["habits"].as_array().unwrap().len(), 1);
+        apply(&db, &item("delete_habit", json!({ "id": h.id }))).unwrap();
+        assert!(db.routines().unwrap().is_empty());
     }
 
     #[test]
