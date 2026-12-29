@@ -98,6 +98,19 @@ object Sync {
         return r.code in 200..299
     }
 
+    /** Sets today's count of a habit on the PC, like the phone page. */
+    fun sendHabitCount(ctx: Context, id: Long, day: String, count: Int): Boolean {
+        val token = token(ctx) ?: return false
+        val url = Store.url(ctx) ?: return false
+        val body = JSONObject()
+            .put("kind", "habit_count")
+            .put("payload", JSONObject().put("id", id).put("day", day).put("count", count))
+            .toString()
+        val headers = authHeaders(ctx, token) + ("Prefer" to "return=minimal")
+        val r = runCatching { http("POST", "$url/rest/v1/nora_inbox", headers, body) }.getOrNull() ?: return false
+        return r.code in 200..299
+    }
+
     /** Redraws every Holmes widget on the home screen from what is stored. */
     fun redrawAll(ctx: Context) {
         val mgr = AppWidgetManager.getInstance(ctx)
@@ -106,5 +119,9 @@ object Sync {
         val todo = mgr.getAppWidgetIds(ComponentName(ctx, TodoWidget::class.java))
         for (id in todo) TodoWidget.render(ctx, mgr, id)
         if (todo.isNotEmpty()) mgr.notifyAppWidgetViewDataChanged(todo, R.id.list)
+        val habits = mgr.getAppWidgetIds(ComponentName(ctx, HabitWidget::class.java))
+        for (id in habits) HabitWidget.render(ctx, mgr, id)
+        if (habits.isNotEmpty()) mgr.notifyAppWidgetViewDataChanged(habits, R.id.list)
+        for (id in mgr.getAppWidgetIds(ComponentName(ctx, FirstsWidget::class.java))) FirstsWidget.render(ctx, mgr, id)
     }
 }

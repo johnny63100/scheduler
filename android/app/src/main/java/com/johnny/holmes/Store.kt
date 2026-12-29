@@ -32,7 +32,7 @@ object Store {
     }
 
     fun clearSession(ctx: Context) {
-        prefs(ctx).edit().remove("access").remove("refresh").remove("access_exp").remove("snapshot").remove("pending").apply()
+        prefs(ctx).edit().remove("access").remove("refresh").remove("access_exp").remove("snapshot").remove("pending").remove("hpending").apply()
     }
 
     // ---- snapshot
@@ -47,6 +47,7 @@ object Store {
             .putLong("snapshot_at", System.currentTimeMillis())
             .apply()
         prunePending(ctx, snap)
+        pruneHabitPending(ctx, snap)
     }
 
     fun snapshotAt(ctx: Context): Long = prefs(ctx).getLong("snapshot_at", 0L)
@@ -79,6 +80,37 @@ object Store {
         }
         for ((id, want) in pending) {
             if (!done.containsKey(id) || done[id] == want) setPending(ctx, id, null)
+        }
+    }
+
+    // ---- habit counts tapped in the widget ("id|day" → count), until the snapshot agrees
+
+    fun habitPending(ctx: Context): Map<String, Int> {
+        val raw = prefs(ctx).getString("hpending", null) ?: return emptyMap()
+        val obj = runCatching { JSONObject(raw) }.getOrNull() ?: return emptyMap()
+        return obj.keys().asSequence().associateWith { obj.getInt(it) }
+    }
+
+    fun setHabitPending(ctx: Context, key: String, count: Int?) {
+        val map = habitPending(ctx).toMutableMap()
+        if (count == null) map.remove(key) else map[key] = count
+        val obj = JSONObject()
+        for ((k, v) in map) obj.put(k, v)
+        prefs(ctx).edit().putString("hpending", obj.toString()).apply()
+    }
+
+    private fun pruneHabitPending(ctx: Context, snap: JSONObject) {
+        val pending = habitPending(ctx)
+        if (pending.isEmpty()) return
+        val logs = snap.optJSONArray("habit_logs") ?: return
+        val have = HashMap<String, Int>()
+        for (i in 0 until logs.length()) {
+            val l = logs.optJSONArray(i) ?: continue
+            have["${l.optLong(0)}|${l.optString(1)}"] = l.optInt(2)
+        }
+        val today = java.time.LocalDate.now().toString()
+        for ((k, want) in pending) {
+            if ((have[k] ?: 0) == want || !k.endsWith(today)) setHabitPending(ctx, k, null)
         }
     }
 

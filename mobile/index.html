@@ -760,13 +760,14 @@ async function boot() {
   if (!user) return show('v-login');
   show('v-main');
   $('#m-who').textContent = user.email;
-  const hashTab = location.hash.slice(1);
+  const [hashTab, hashView] = location.hash.slice(1).split('/');
+  if (TODO_VIEWS.includes(hashView)) todoView = hashView;
   if (['todos', 'notes', 'health', 'money'].includes(hashTab)) goTab(hashTab);
   if (app && !justSignedIn && !app.hasSession()) toast('홈 화면 위젯을 쓰려면 메뉴에서 로그아웃 후 다시 로그인해 주세요');
   await load();
   subscribe();
 }
-window.holmesGoTab = (t) => { if (user) goTab(t); };
+window.holmesGoTab = (t) => { if (!user) return; const [tb, v] = t.split('/'); if (TODO_VIEWS.includes(v)) todoView = v; goTab(tb); };
 
 $('#c-save').onclick = () => {
   const url = $('#c-url').value.trim().replace(/\/+$/, '');
