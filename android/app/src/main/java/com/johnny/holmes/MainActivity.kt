@@ -173,6 +173,11 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun syncHealth() {
+            HealthWorker.syncNow(applicationContext)
+        }
+
+        @JavascriptInterface
         fun hasSession(): Boolean = Store.hasSession(applicationContext)
 
         @JavascriptInterface

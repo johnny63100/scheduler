@@ -1559,6 +1559,8 @@ function goTab(t) {
   document.querySelectorAll('nav.tabs button').forEach((x) => x.classList.toggle('on', x.dataset.tab === navTab));
   for (const id of ['calendar', 'events', 'todos', 'health', 'money', 'notes']) $('#p-' + id).hidden = id !== t;
   moveTabInd();
+  // In the Android app: fresh Samsung Health numbers when the diet page opens.
+  if (t === 'health' && app?.syncHealth) { app.syncHealth(); setTimeout(() => user && load(), 6000); }
   window.scrollTo({ top: 0 });
   render();
 }

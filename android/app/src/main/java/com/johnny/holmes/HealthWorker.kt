@@ -12,7 +12,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
-/** Samsung Health sync in the background: every few hours, and once when the app opens. */
+/** Samsung Health sync in the background: every hour, when the app opens, and when the diet page opens. */
 class HealthWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         // Nothing to do until the sync screen was set up (permissions asked once).
@@ -24,12 +24,21 @@ class HealthWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
     companion object {
         private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
+        /** A sync right away (the diet page just opened); one at a time. */
+        fun syncNow(ctx: Context) {
+            WorkManager.getInstance(ctx).enqueueUniqueWork(
+                "health-sync-open",
+                ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<HealthWorker>().setConstraints(online).build(),
+            )
+        }
+
         fun schedule(ctx: Context) {
             val wm = WorkManager.getInstance(ctx)
             wm.enqueueUniquePeriodicWork(
                 "health-sync",
-                ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<HealthWorker>(4, TimeUnit.HOURS).setConstraints(online).build(),
+                ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<HealthWorker>(1, TimeUnit.HOURS).setConstraints(online).build(),
             )
             wm.enqueueUniqueWork(
                 "health-sync-open",
