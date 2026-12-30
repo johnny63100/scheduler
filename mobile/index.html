@@ -1310,15 +1310,17 @@ function renderHealth() {
   let html = `<div class="daynav"><button data-hday="-1" ${healthDay <= minDay ? 'disabled' : ''}>‹</button>
     <h2>${date.getMonth() + 1}월 ${date.getDate()}일 ${DOW[date.getDay()]}${rel}</h2>
     <button data-hday="1" ${healthDay >= maxDay ? 'disabled' : ''}>›</button></div>`;
-  html += `<div class="kcal"><div class="label">${left >= 0 ? '오늘 더 먹을 수 있어요' : '목표보다 많이 먹었어요'}</div>
+  html += `<div class="kcal"><div class="label">${left >= 0 ? '오늘 남은 칼로리' : '목표 초과'}</div>
     <div class="big ${left < 0 ? 'over' : ''}">${fmt(Math.abs(left))}<small>kcal</small></div>
     <div class="bar2"><i style="width:${Math.min(100, (eaten / budget) * 100)}%;background:var(--primary)"></i><i style="width:${Math.max(0, Math.min(100 - (eaten / budget) * 100, (planned / budget) * 100))}%;background:var(--faint)"></i></div>
     <div class="nums"><div>먹음<b>${fmt(eaten)}</b></div><div>예정<b>${fmt(planned)}</b></div><div>운동<b>−${fmt(burned)}</b></div></div>
     ${macroSum(meals.filter((m) => m.eaten))}
     ${planned ? `<div class="label" style="margin-top:10px">예정까지 다 먹으면 ${planned > left ? `<b style="color:var(--danger)">${fmt(planned - left)} kcal 넘쳐요</b>` : `${fmt(left - planned)} kcal 남아요`}</div>` : ''}
     <div class="label" style="margin-top:6px">목표 ${fmt(h.goal)} kcal · 체중 ${h.weight} kg (PC 설정)</div></div>`;
-  const st = (h.steps ?? []).find((x) => x[0] === healthDay);
-  if (st) html += `<div class="hwater steps"><span class="t">👣 걸음 수</span><span class="cups"></span><span class="n"><b>${fmt(st[1])}</b></span></div>`;
+  // Steps from Samsung Health: the PC's copy, or one the app sent that the PC hasn't applied yet.
+  const stWait = [...pending()].reverse().find((r) => r.kind === 'set_steps' && !r.error && r.payload.date === healthDay);
+  const st = stWait ? [healthDay, stWait.payload.steps] : (h.steps ?? []).find((x) => x[0] === healthDay);
+  if (st) html += `<div class="hwater steps"><span class="t">👣 걸음 수</span><span class="cups"></span><span class="n"><b>${fmt(st[1])}</b>${stWait ? '<span class="wait" title="PC 반영 대기"></span>' : ''}</span></div>`;
   const hm = habitCounts();
   for (const wh of habitList().filter((x) => x.active !== false && (x.link ?? '').includes('"water"'))) {
     const n = hCount(hm, wh.id, healthDay), tg = hTarget(wh);
