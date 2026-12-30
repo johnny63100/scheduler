@@ -825,6 +825,13 @@ fn apply(db: &Db, item: &InboxItem) -> Result<(), String> {
             // From Samsung Health: the same record again updates the meal it made.
             if let Some(hc) = m.hc_id.clone().filter(|h| !h.is_empty()) {
                 m.id = db.id_by_hc("meals", &hc).map_err(|e| e.to_string())?.unwrap_or(0);
+                // Samsung Health only names the meal ("점심"): a name or meal slot set in Holmes stays.
+                if m.id != 0 {
+                    if let Some(old) = db.meal(m.id).map_err(|e| e.to_string())? {
+                        m.name = old.name;
+                        m.slot = old.slot;
+                    }
+                }
             }
             db.save_meal(&m).map(|_| ()).map_err(|e| e.to_string())
         }
@@ -1049,6 +1056,13 @@ mod tests {
         let day = NaiveDate::from_ymd_opt(2027, 1, 3).unwrap();
         let meals = db.meals_between(day, day).unwrap();
         assert_eq!((meals.len(), meals[0].kcal), (1, 650));
+        // Renamed in Holmes, then changed in Samsung Health: the name stays, the numbers follow.
+        db.save_meal(&Meal { name: "비빔밥, 된장국".into(), ..meals[0].clone() }).unwrap();
+        let mut third = meal.clone();
+        third["kcal"] = 700.into();
+        apply(&db, &item("save_meal", third)).unwrap();
+        let meals = db.meals_between(day, day).unwrap();
+        assert_eq!((meals[0].name.as_str(), meals[0].kcal), ("비빔밥, 된장국", 700));
         let w = json!({ "id": 0, "date": "2027-01-03", "kind": "running", "minutes": 30, "note": "삼성헬스", "hc_id": "w-1" });
         apply(&db, &item("save_workout", w.clone())).unwrap();
         apply(&db, &item("save_workout", w)).unwrap();

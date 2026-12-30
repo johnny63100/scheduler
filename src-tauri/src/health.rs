@@ -157,6 +157,10 @@ impl Db {
     }
 
     /// Deletes a meal and returns it, so the deletion can be undone.
+    pub fn meal(&self, id: i64) -> DbResult<Option<Meal>> {
+        self.conn.query_row(&format!("SELECT {MEAL_COLS} FROM meals WHERE id=?1"), [id], meal_from_row).optional()
+    }
+
     pub fn delete_meal(&self, id: i64) -> DbResult<Option<Meal>> {
         let stored =
             self.conn.query_row(&format!("SELECT {MEAL_COLS} FROM meals WHERE id=?1"), [id], meal_from_row).optional()?;
