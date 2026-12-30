@@ -1023,6 +1023,21 @@ mod tests {
         assert!(db.firsts().unwrap().is_empty());
     }
 
+    /// Every request kind the PC applies must be allowed by the inbox table's check in
+    /// mobile/supabase.sql (a missing one is refused by Supabase before the PC ever sees it).
+    #[test]
+    fn supabase_allows_every_kind() {
+        let sql = include_str!("../../mobile/supabase.sql");
+        let check = sql.rsplit("nora_inbox_kind_check").next().unwrap();
+        let src = include_str!("cloud.rs");
+        let body = src.split("fn apply(").nth(1).unwrap().split("\n}\n").next().unwrap();
+        for line in body.lines().filter(|l| l.starts_with("        \"") && l.trim_end().ends_with("=> {")) {
+            for kind in line.split('"').skip(1).step_by(2) {
+                assert!(check.contains(&format!("'{kind}'")), "{kind} missing from the kind check in mobile/supabase.sql");
+            }
+        }
+    }
+
     #[test]
     fn samsung_health_records_come_in_once() {
         let db = temp_db();
